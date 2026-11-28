@@ -1,19 +1,22 @@
 // src/app/api/contest/is-active/route.ts
 import { NextResponse } from 'next/server';
-import { getContestActiveFlag, listContestParticipants } from '@/lib/contest-store';
+import { getContestActiveFlag, listContestParticipants, type ContestType } from '@/lib/contest-store';
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const subject = searchParams.get('subject');
+  const contestType: ContestType = searchParams.get('type') === 'weekly' ? 'weekly' : 'national';
+  const threshold = contestType === 'weekly' ? 500 : 1000;
 
-  // Enforce the 1,000 confirmed-student threshold before opening the test
-  const allParticipants = await listContestParticipants();
+  // Enforce the silent threshold (500 for Weekly Challenge, 1000 for National Contest)
+  const allParticipants = await listContestParticipants(null, null, contestType);
   const totalConfirmed = allParticipants.filter((p) => p.status === 'confirmed').length;
-  const adminActive = await getContestActiveFlag();
+  const adminActive = await getContestActiveFlag(contestType);
 
-  const active = totalConfirmed >= 1000 && adminActive;
+  const active = totalConfirmed >= threshold && adminActive;
   return NextResponse.json({
     active,
+    contestType,
     subject: subject || 'ALL',
   });
 }

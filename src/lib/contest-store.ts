@@ -8,6 +8,8 @@ const BUCKET_NAME = 'cbc-materials';
 const PARTICIPANTS_PATH = '_system/contest-participants.json';
 const CONFIG_PATH = '_system/contest-config.json';
 
+export type ContestType = 'national' | 'weekly';
+
 export interface ContestParticipant {
   id: string;
   name: string;
@@ -15,6 +17,7 @@ export interface ContestParticipant {
   phone: string;
   grade: string;
   subject: string;
+  contest_type?: ContestType;
   status: 'pending' | 'confirmed' | 'failed';
   checkout_request_id?: string | null;
   payment_confirmed_at?: string | null;
@@ -52,9 +55,10 @@ async function writeParticipantsToStorage(list: ContestParticipant[]): Promise<v
   });
 }
 
-async function readConfigFromStorage(): Promise<ContestConfig> {
+async function readConfigFromStorage(contestType: ContestType = 'national'): Promise<ContestConfig> {
+  const path = contestType === 'weekly' ? '_system/weekly-contest-config.json' : CONFIG_PATH;
   try {
-    const { data, error } = await supabaseAdmin.storage.from(BUCKET_NAME).download(CONFIG_PATH);
+    const { data, error } = await supabaseAdmin.storage.from(BUCKET_NAME).download(path);
     if (error || !data) return { active: false };
     return JSON.parse(await data.text()) as ContestConfig;
   } catch {
@@ -62,9 +66,10 @@ async function readConfigFromStorage(): Promise<ContestConfig> {
   }
 }
 
-async function writeConfigToStorage(cfg: ContestConfig): Promise<void> {
+async function writeConfigToStorage(cfg: ContestConfig, contestType: ContestType = 'national'): Promise<void> {
+  const path = contestType === 'weekly' ? '_system/weekly-contest-config.json' : CONFIG_PATH;
   const bytes = Buffer.from(JSON.stringify(cfg, null, 2), 'utf-8');
-  await supabaseAdmin.storage.from(BUCKET_NAME).upload(CONFIG_PATH, bytes, {
+  await supabaseAdmin.storage.from(BUCKET_NAME).upload(path, bytes, {
     contentType: 'application/json',
     upsert: true,
   });
@@ -160,7 +165,8 @@ export async function findContestParticipantByCheckoutOrRef(
 
 export async function listContestParticipants(
   subject?: string | null,
-  grade?: string | null
+  grade?: string | null,
+  contestType?: ContestType | null
 ): Promise<ContestParticipant[]> {
   let query = supabaseAdmin
     .from('contest_participants')
@@ -175,42 +181,49 @@ export async function listContestParticipants(
   }
 
   const { data, error } = await query;
+  let list: ContestParticipant[];
   if (!error && Array.isArray(data)) {
-    return data as ContestParticipant[];
+    list = data as ContestParticipant[];
+  } else {
+    list = await readParticipantsFromStorage();
+    if (subject && subject !== 'ALL') {
+      list = list.filter((p) => p.subject === subject);
+    }
+    if (grade && grade !== 'ALL') {
+      list = list.filter((p) => (p.grade || 'Grade 7') === grade);
+    }
   }
 
-  let list = await readParticipantsFromStorage();
-  if (subject && subject !== 'ALL') {
-    list = list.filter((p) => p.subject === subject);
-  }
-  if (grade && grade !== 'ALL') {
-    list = list.filter((p) => (p.grade || 'Grade 7') === grade);
+  if (contestType) {
+    list = list.filter((p) => (p.contest_type || 'national') === contestType);
   }
   return list;
 }
 
-export async function getContestActiveFlag(): Promise<boolean> {
+export async function getContestActiveFlag(contestType: ContestType = 'national'): Promise<boolean> {
+  const configId = contestType === 'weekly' ? 'weekly_active' : 'active';
   const { data, error } = await supabaseAdmin
     .from('contest_config')
     .select('active')
-    .eq('id', 'active')
+    .eq('id', configId)
     .maybeSingle();
 
   if (!error && data) {
     return Boolean(data.active);
   }
-  const cfg = await readConfigFromStorage();
+  const cfg = await readConfigFromStorage(contestType);
   return Boolean(cfg.active);
 }
 
-export async function setContestActiveFlag(active: boolean): Promise<void> {
+export async function setContestActiveFlag(active: boolean, contestType: ContestType = 'national'): Promise<void> {
+  const configId = contestType === 'weekly' ? 'weekly_active' : 'active';
   const { error } = await supabaseAdmin
     .from('contest_config')
-    .upsert({ id: 'active', active, updated_at: new Date().toISOString() }, { onConflict: 'id' });
+    .upsert({ id: configId, active, updated_at: new Date().toISOString() }, { onConflict: 'id' });
   if (error && !isMissingTableErr(error)) {
     throw error;
   }
-  await writeConfigToStorage({ active, updated_at: new Date().toISOString() });
+  await writeConfigToStorage({ active, updated_at: new Date().toISOString() }, contestType);
 }
 
 /**

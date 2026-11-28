@@ -13,6 +13,7 @@ import Link from 'next/link';
  */
 export default function ContestTestPage() {
   const [participantId, setParticipantId] = useState<string>('');
+  const [contestType, setContestType] = useState<'national' | 'weekly'>('national');
   const [grade, setGrade] = useState<string>('Grade 7');
   const [subject, setSubject] = useState<string>('Mathematics');
   const [contestActive, setContestActive] = useState<boolean | null>(null);
@@ -21,11 +22,15 @@ export default function ContestTestPage() {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const pid = params.get('pid') || window.localStorage.getItem('contest_participant_id');
+    const typeParam = params.get('type') === 'weekly' ? 'weekly' : 'national';
+    const pid =
+      params.get('pid') ||
+      window.localStorage.getItem(typeParam === 'weekly' ? 'weekly_contest_participant_id' : 'contest_participant_id');
     const urlGrade = params.get('grade');
     const urlSubject = params.get('subject');
 
     queueMicrotask(() => {
+      setContestType(typeParam);
       if (pid) setParticipantId(pid);
       if (urlGrade) setGrade(urlGrade);
       if (urlSubject) setSubject(urlSubject);
@@ -41,7 +46,7 @@ export default function ContestTestPage() {
         .catch(() => {});
     }
 
-    fetch('/api/contest/is-active')
+    fetch(`/api/contest/is-active?type=${typeParam}`)
       .then((r) => r.json())
       .then((d) => setContestActive(Boolean(d.active)))
       .catch(() => setContestActive(false));
@@ -98,10 +103,10 @@ export default function ContestTestPage() {
           Your <strong>{grade} {subject}</strong> National Contest test will open soon. Keep your phone and exercise book ready!
         </p>
         <Link
-          href="/contest"
+          href={contestType === 'weekly' ? '/weekly-challenge' : '/contest'}
           className="inline-block bg-blue-700 text-white font-semibold px-5 py-2.5 rounded-lg"
         >
-          ← Back to Contest Page
+          ← Back to {contestType === 'weekly' ? 'Weekly Challenge' : 'Contest'} Page
         </Link>
       </div>
     );

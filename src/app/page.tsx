@@ -776,6 +776,33 @@ export default function HomePage() {
             </div>
           </div>
 
+          {/* Visible Top WEEKLY TEST CHALLENGE Banner (Every Friday Night • KSh 50 • Win KSh 1,000) */}
+          <div className="mb-3 rounded-2xl border-2 border-purple-300 bg-gradient-to-r from-purple-900/60 via-indigo-900/50 to-fuchsia-900/50 p-3 sm:p-4 shadow-lg">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-purple-300 text-slate-950 px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wider">
+                    🌙 EVERY FRIDAY NIGHT • GRADES 6, 7, 8 &amp; 9
+                  </span>
+                  <span className="text-xs font-bold text-purple-200">
+                    All Subjects • Entry Fee: Only KSh 50 (STK Push)
+                  </span>
+                </div>
+                <p className="text-xs sm:text-sm text-white font-semibold leading-snug">
+                  <strong className="text-amber-300">🥇 1st Place Gift:</strong> KSh 1,000 Cash Gift! • 100 Marks • 2 Hours • Kenya &amp; East Africa Anthems Included
+                </p>
+              </div>
+              <Link
+                href="/weekly-challenge"
+                onClick={() => trackInteraction('weekly_challenge_top_banner_click')}
+                className="min-h-[48px] bg-gradient-to-r from-fuchsia-400 via-purple-300 to-amber-300 hover:brightness-105 text-slate-950 border-2 border-white px-5 py-2.5 rounded-xl text-sm sm:text-base font-black uppercase tracking-wider inline-flex items-center justify-center gap-2 shadow-[0_0_24px_rgba(192,132,252,0.45)] transition shrink-0"
+              >
+                <Sparkles className="w-5 h-5" />
+                <span>WEEKLY TEST CHALLENGE</span>
+              </Link>
+            </div>
+          </div>
+
           {/* Symmetrical 4x4 Orderly Action Grid with Unique Glossy App-Style Emblem Logos (Exact Same Positions 1–16) */}
           <div className="bg-slate-950/35 backdrop-blur-xs border border-white/15 rounded-2xl p-3 sm:p-3.5">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">

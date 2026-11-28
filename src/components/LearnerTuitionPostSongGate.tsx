@@ -110,6 +110,7 @@ export default function LearnerTuitionPostSongGate() {
       path.startsWith('/mobile-admin') ||
       path.startsWith('/monetization') ||
       path.startsWith('/contest') ||
+      path.startsWith('/weekly-challenge') ||
       isSearchCrawlerBot()
     ) {
       setIsBlockedRoute(true);
