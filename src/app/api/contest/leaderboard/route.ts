@@ -16,6 +16,7 @@ export async function GET(req: Request) {
     .filter((p) => p.status === 'confirmed')
     .sort((a, b) => (b.marks ?? -1) - (a.marks ?? -1))
     .map((p) => ({
+      id: p.id,
       name: p.name,
       school: p.school,
       grade: p.grade || 'Grade 7',

@@ -27,7 +27,7 @@ export default function LeaderboardPage() {
   const [grade, setGrade] = useState("ALL");
   const [subject, setSubject] = useState("ALL");
   const [leaderboard, setLeaderboard] = useState<
-    Array<{ name: string; school: string; grade?: string; subject?: string; marks: number | null }>
+    Array<{ id?: string; name: string; school: string; grade?: string; subject?: string; marks: number | null }>
   >([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string>("");
@@ -114,17 +114,51 @@ export default function LeaderboardPage() {
               <th className="border p-2 text-left">Grade</th>
               <th className="border p-2 text-left">Subject</th>
               <th className="border p-2 text-left">Marks (/100)</th>
+              <th className="border p-2 text-left">Certificate</th>
             </tr>
           </thead>
           <tbody>
             {leaderboard.map((p, idx) => (
-              <tr key={p.name + idx} className={idx % 2 === 0 ? "bg-white" : "bg-gray-50"}>
-                <td className="border p-2 font-bold">#{idx + 1}</td>
+              <tr
+                key={(p.id || p.name) + idx}
+                className={
+                  idx === 0
+                    ? "bg-amber-100"
+                    : idx === 1
+                      ? "bg-slate-200"
+                      : idx === 2
+                        ? "bg-orange-100"
+                        : idx % 2 === 0
+                          ? "bg-white"
+                          : "bg-gray-50"
+                }
+              >
+                <td className="border p-2 font-bold">
+                  #{idx + 1} {idx === 0 ? "★★★★★" : idx === 1 ? "★★★★" : idx === 2 ? "★★★" : ""}
+                </td>
                 <td className="border p-2">{p.name}</td>
                 <td className="border p-2">{p.school}</td>
                 <td className="border p-2">{p.grade || "Grade 7"}</td>
                 <td className="border p-2">{p.subject || "Mathematics"}</td>
                 <td className="border p-2 font-semibold">{p.marks ?? "-"}</td>
+                <td className="border p-2">
+                  {p.id ? (
+                    <a
+                      href={`/api/contest/certificate/${p.id}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`inline-block px-2.5 py-1 rounded text-xs font-bold ${
+                        idx < 3
+                          ? "bg-amber-400 hover:bg-amber-300 text-slate-950"
+                          : "bg-emerald-700 hover:bg-emerald-800 text-white"
+                      }`}
+                    >
+                      {idx < 3 ? "★ Excellence PDF" : "Participation PDF"}
+                    </a>
+                  ) : (
+                    "-"
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>

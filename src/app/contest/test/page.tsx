@@ -130,9 +130,21 @@ export default function ContestTestPage() {
             style={{ backgroundColor: uploadResult.success ? '#e6ffed' : '#ffe6e6' }}
           >
             {uploadResult.success ? (
-              <p>
-                ✅ Uploaded! Your score: <strong>{uploadResult.marks} / 100</strong>
-              </p>
+              <div className="space-y-2">
+                <p>
+                  ✅ Uploaded! Your score: <strong>{uploadResult.marks} / 100</strong>
+                </p>
+                {participantId && (
+                  <a
+                    href={`/api/contest/certificate/${participantId}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black px-4 py-2 rounded-lg text-sm"
+                  >
+                    🏆 Download Your Official Certificate (PDF)
+                  </a>
+                )}
+              </div>
             ) : (
               <p>❌ Upload failed: {uploadResult.message}</p>
             )}

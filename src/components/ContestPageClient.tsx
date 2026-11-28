@@ -369,6 +369,18 @@ export default function ContestPageClient({ mode }: { mode: 'national' | 'weekly
             {paymentStatus === 'confirmed' && ` ✅ – Payment confirmed for ${selectedGrade} ${selectedSubject}! The test is almost here — stay ready, it will open soon.`}
             {paymentStatus === 'pending' && ' – ⏳ Waiting for M-Pesa confirmation… Please enter your M-Pesa PIN on your phone and wait.'}
             {paymentStatus === 'failed' && ' ❌ – Payment was not completed. Please try again.'}
+            {paymentStatus === 'confirmed' && (
+              <div className="mt-2">
+                <a
+                  href={`/api/contest/certificate/${participantId}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black px-4 py-2 rounded-lg text-xs"
+                >
+                  🏅 Download My Certificate (PDF)
+                </a>
+              </div>
+            )}
           </div>
         )}
 
