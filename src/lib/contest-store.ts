@@ -23,6 +23,10 @@ export interface ContestParticipant {
   payment_confirmed_at?: string | null;
   marks?: number | null;
   answer_url?: string | null;
+  referred_by_id?: string | null;
+  referred_by_name?: string | null;
+  referred_by_phone?: string | null;
+  referred_by_school?: string | null;
   created_at: string;
 }
 

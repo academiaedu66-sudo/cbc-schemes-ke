@@ -27,7 +27,20 @@ export default function LeaderboardPage() {
   const [grade, setGrade] = useState("ALL");
   const [subject, setSubject] = useState("ALL");
   const [leaderboard, setLeaderboard] = useState<
-    Array<{ id?: string; name: string; school: string; grade?: string; subject?: string; marks: number | null }>
+    Array<{
+      id?: string;
+      name: string;
+      school: string;
+      grade?: string;
+      subject?: string;
+      marks: number | null;
+      referredByName?: string | null;
+      referredByPhone?: string | null;
+      referredBySchool?: string | null;
+    }>
+  >([]);
+  const [topReferrers, setTopReferrers] = useState<
+    Array<{ name: string; phone: string; school: string; confirmedReferrals: number }>
   >([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string>("");
@@ -43,12 +56,15 @@ export default function LeaderboardPage() {
     const fetchLeaderboard = async () => {
       setLoading(true);
       try {
-        const res = await fetch(
-          `/api/contest/leaderboard?type=${contestType}&subject=${encodeURIComponent(subject)}&grade=${encodeURIComponent(grade)}`
-        );
+        const [res, refRes] = await Promise.all([
+          fetch(`/api/contest/leaderboard?type=${contestType}&subject=${encodeURIComponent(subject)}&grade=${encodeURIComponent(grade)}`),
+          fetch('/api/contest/referrals'),
+        ]);
         const data = await res.json();
+        const refData = await refRes.json();
         if (data.error) throw new Error(data.error);
         setLeaderboard(data.leaderboard ?? []);
+        setTopReferrers(refData.topReferrers ?? []);
       } catch (e: unknown) {
         setError(e instanceof Error ? e.message : "Failed to load leaderboard");
       } finally {
@@ -113,6 +129,7 @@ export default function LeaderboardPage() {
               <th className="border p-2 text-left">School</th>
               <th className="border p-2 text-left">Grade</th>
               <th className="border p-2 text-left">Subject</th>
+              <th className="border p-2 text-left">Referred By (Phone &amp; School)</th>
               <th className="border p-2 text-left">Marks (/100)</th>
               <th className="border p-2 text-left">Certificate</th>
             </tr>
@@ -140,6 +157,11 @@ export default function LeaderboardPage() {
                 <td className="border p-2">{p.school}</td>
                 <td className="border p-2">{p.grade || "Grade 7"}</td>
                 <td className="border p-2">{p.subject || "Mathematics"}</td>
+                <td className="border p-2 text-xs">
+                  {p.referredByPhone || p.referredByName
+                    ? `${p.referredByName || "Learner"} (${p.referredByPhone || "-"} • ${p.referredBySchool || "-"})`
+                    : "-"}
+                </td>
                 <td className="border p-2 font-semibold">{p.marks ?? "-"}</td>
                 <td className="border p-2">
                   {p.id ? (
@@ -164,6 +186,42 @@ export default function LeaderboardPage() {
           </tbody>
         </table>
       )}
+
+      {/* ── TOP REFERRERS LEADERBOARD (KSh 2,000 + BRAND NEW SHOES) ── */}
+      <div className="mt-10">
+        <h2 className="text-2xl font-bold mb-1">
+          👟 Top Referrers Leaderboard — Win KSh 2,000 + Brand New Shoes!
+        </h2>
+        <p className="text-sm text-gray-600 mb-3">
+          Only confirmed &amp; paid participants count toward referral rankings.
+        </p>
+        {topReferrers.length === 0 ? (
+          <p className="text-sm text-gray-500">No confirmed referrals recorded yet.</p>
+        ) : (
+          <table className="w-full border-collapse">
+            <thead>
+              <tr className="bg-emerald-100">
+                <th className="border p-2 text-left">Rank</th>
+                <th className="border p-2 text-left">Learner Name</th>
+                <th className="border p-2 text-left">Phone</th>
+                <th className="border p-2 text-left">School</th>
+                <th className="border p-2 text-left">Confirmed Paid Referrals</th>
+              </tr>
+            </thead>
+            <tbody>
+              {topReferrers.map((r, idx) => (
+                <tr key={r.phone + idx} className={idx === 0 ? "bg-amber-100 font-semibold" : "bg-white"}>
+                  <td className="border p-2 font-bold">#{idx + 1}</td>
+                  <td className="border p-2">{r.name}</td>
+                  <td className="border p-2">{r.phone}</td>
+                  <td className="border p-2">{r.school}</td>
+                  <td className="border p-2 font-bold text-emerald-700">{r.confirmedReferrals}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
     </div>
   );
 }

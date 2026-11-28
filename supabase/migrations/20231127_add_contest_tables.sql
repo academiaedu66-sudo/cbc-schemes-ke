@@ -14,6 +14,10 @@ CREATE TABLE IF NOT EXISTS public.contest_participants (
   payment_confirmed_at TIMESTAMP,
   marks INT,
   answer_url TEXT,
+  referred_by_id TEXT,
+  referred_by_name TEXT,
+  referred_by_phone TEXT,
+  referred_by_school TEXT,
   created_at TIMESTAMP NOT NULL DEFAULT now()
 );
 

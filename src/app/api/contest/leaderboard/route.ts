@@ -23,6 +23,9 @@ export async function GET(req: Request) {
       subject: p.subject,
       contestType,
       marks: p.marks ?? null,
+      referredByName: p.referred_by_name || null,
+      referredByPhone: p.referred_by_phone || null,
+      referredBySchool: p.referred_by_school || null,
     }));
 
   return NextResponse.json({ leaderboard });

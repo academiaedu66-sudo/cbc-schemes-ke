@@ -40,17 +40,46 @@ export default function ContestPageClient({ mode }: { mode: 'national' | 'weekly
   const [whatsappUrl, setWhatsappUrl] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [copiedInvite, setCopiedInvite] = useState(false);
+  const [referrer, setReferrer] = useState<{
+    id?: string;
+    name: string;
+    phone: string;
+    school: string;
+  } | null>(null);
+  const [myRefInput, setMyRefInput] = useState({ name: '', phone: '', school: '' });
+
+  // Build unique personal referral link for this learner
+  const uniqueInviteUrl = (() => {
+    const base = `https://www.cbcmaterials.shop${pagePath}`;
+    if (participantId) {
+      return `${base}?ref=${encodeURIComponent(participantId)}`;
+    }
+    if (myRefInput.phone.trim() && myRefInput.school.trim()) {
+      const qs = new URLSearchParams({
+        refName: myRefInput.name.trim() || 'Friend',
+        refPhone: myRefInput.phone.trim(),
+        refSchool: myRefInput.school.trim(),
+      });
+      return `${base}?${qs.toString()}`;
+    }
+    return base;
+  })();
 
   const shareText = isWeekly
-    ? `🌙 WEEKLY TEST CHALLENGE (Every Friday Night · Grades 6, 7, 8 & 9) on CBCMaterials.shop!\n🥇 1st Place Gift: KSh 1,000 Cash!\nEntry Fee: Only KSh 50! Register for ${selectedGrade} ${selectedSubject} here:`
-    : `🏆 NATIONAL CONTEST (Grades 6, 7, 8 & 9) on CBCMaterials.shop!\n🥇 1st: Brand New Laptop + KSh 20,000 School Fee + Uniform\n🥈 2nd: KSh 10,000 + Uniform\n🥉 3rd: KSh 5,000 + Uniform\nRegister for ${selectedGrade} ${selectedSubject} (KSh 500) here:`;
-  const shareUrl = `https://www.cbcmaterials.shop${pagePath}`;
+    ? `🌙 WEEKLY TEST CHALLENGE (Every Friday Night · Grades 6, 7, 8 & 9) on CBCMaterials.shop!\n🥇 1st Place Gift: KSh 1,000 Cash!\nEntry Fee: Only KSh 50! Register for ${selectedGrade} ${selectedSubject} using my invite link:`
+    : `🏆 NATIONAL CONTEST (Grades 6, 7, 8 & 9) on CBCMaterials.shop!\n🥇 1st: Brand New Laptop + KSh 20,000 School Fee + Uniform\n🥈 2nd: KSh 10,000 + Uniform\n🥉 3rd: KSh 5,000 + Uniform\nRegister for ${selectedGrade} ${selectedSubject} (KSh 500) using my invite link:`;
+  const shareUrl = uniqueInviteUrl;
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const subj = params.get('subject');
     const grd = params.get('grade');
     const savedPid = window.localStorage.getItem(storagePidKey);
+    const refIdParam = params.get('ref');
+    const refPhoneParam = params.get('refPhone');
+    const refSchoolParam = params.get('refSchool');
+    const refNameParam = params.get('refName');
+
     queueMicrotask(() => {
       if (subj && CONTEST_SUBJECTS.some((s) => s.name === subj)) {
         setSelectedSubject(subj);
@@ -61,7 +90,26 @@ export default function ContestPageClient({ mode }: { mode: 'national' | 'weekly
       if (savedPid) {
         setParticipantId(savedPid);
       }
+      if (refPhoneParam || refSchoolParam) {
+        setReferrer({
+          id: refIdParam || undefined,
+          name: refNameParam || 'Fellow Learner',
+          phone: refPhoneParam || '',
+          school: refSchoolParam || '',
+        });
+      }
     });
+
+    if (refIdParam) {
+      fetch(`/api/contest/referrals?refId=${encodeURIComponent(refIdParam)}`)
+        .then((r) => r.json())
+        .then((d) => {
+          if (d?.referrerInfo) {
+            setReferrer(d.referrerInfo);
+          }
+        })
+        .catch(() => {});
+    }
   }, [storagePidKey]);
 
   useEffect(() => {
@@ -113,6 +161,10 @@ export default function ContestPageClient({ mode }: { mode: 'national' | 'weekly
           grade: selectedGrade,
           subject: selectedSubject,
           contestType: mode,
+          refId: referrer?.id,
+          refName: referrer?.name,
+          refPhone: referrer?.phone,
+          refSchool: referrer?.school,
         }),
       });
       const data = await res.json();
@@ -312,6 +364,13 @@ export default function ContestPageClient({ mode }: { mode: 'national' | 'weekly
         <h2 className="text-lg font-bold mb-3">
           📝 Register &amp; Pay — <span className="text-blue-700">{selectedGrade} {selectedSubject} (KSh {feeKes})</span>
         </h2>
+        {referrer && (
+          <div className="mb-3 p-3 rounded-lg bg-emerald-50 border border-emerald-300 text-xs sm:text-sm text-emerald-950 font-semibold">
+            🤝 Referred by: <strong>{referrer.name}</strong>
+            {referrer.phone ? ` (${referrer.phone})` : ''}
+            {referrer.school ? ` — ${referrer.school}` : ''}
+          </div>
+        )}
         <div className="grid gap-3">
           <input
             name="name"
@@ -414,14 +473,50 @@ export default function ContestPageClient({ mode }: { mode: 'national' | 'weekly
         </div>
       </section>
 
-      {/* ── VIRAL INVITE & SHARE SECTION ── */}
-      <section className="mb-6 p-4 border-2 border-emerald-500 rounded-xl bg-emerald-50">
-        <h2 className="text-lg font-bold text-emerald-950 mb-1">
-          📣 Invite Classmates, Friends &amp; School Groups!
-        </h2>
-        <p className="text-sm text-emerald-900 mb-3">
-          Share across WhatsApp, Facebook, X, TikTok &amp; Instagram so learners everywhere can join!
-        </p>
+      {/* ── VIRAL REFERRAL REWARD: KSh 2,000 + BRAND NEW SHOES ── */}
+      <section className="mb-6 p-4 border-2 border-emerald-500 rounded-xl bg-emerald-50 space-y-3">
+        <div>
+          <span className="inline-block bg-amber-400 text-slate-950 text-[11px] font-black uppercase px-2.5 py-0.5 rounded-full mb-1">
+            👟 TOP REFERRER REWARD: KSh 2,000 + BRAND NEW SHOES!
+          </span>
+          <h2 className="text-lg font-bold text-emerald-950">
+            📣 Invite Fellow Learners With Your Unique Referral Link
+          </h2>
+          <p className="text-sm text-emerald-900">
+            The learner who refers the most fellow learners who <strong>pay and are confirmed</strong> wins <strong>KSh 2,000 + Brand New Shoes</strong>! Every friend who registers via your link automatically records your <strong>Phone Number &amp; School</strong>.
+          </p>
+        </div>
+
+        {!participantId && (
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 bg-white p-3 rounded-lg border border-emerald-200">
+            <input
+              type="text"
+              placeholder="Your Name (for referral link)"
+              value={myRefInput.name}
+              onChange={(e) => setMyRefInput({ ...myRefInput, name: e.target.value })}
+              className="border rounded px-2.5 py-1.5 text-xs"
+            />
+            <input
+              type="text"
+              placeholder="Your Phone (e.g. 0712345678)"
+              value={myRefInput.phone}
+              onChange={(e) => setMyRefInput({ ...myRefInput, phone: e.target.value })}
+              className="border rounded px-2.5 py-1.5 text-xs"
+            />
+            <input
+              type="text"
+              placeholder="Your School Name"
+              value={myRefInput.school}
+              onChange={(e) => setMyRefInput({ ...myRefInput, school: e.target.value })}
+              className="border rounded px-2.5 py-1.5 text-xs"
+            />
+          </div>
+        )}
+
+        <div className="bg-white border border-emerald-300 rounded-lg p-2.5 text-xs font-mono break-all text-slate-800">
+          Your Unique Link: <strong>{shareUrl}</strong>
+        </div>
+
         <div className="flex flex-wrap gap-2">
           <a
             href={`https://wa.me/?text=${encodeURIComponent(`${shareText} ${shareUrl}`)}`}
