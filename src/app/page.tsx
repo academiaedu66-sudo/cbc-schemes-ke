@@ -127,6 +127,7 @@ export default function HomePage() {
   const [kjseaModalTick, setKjseaModalTick] = useState(0);
   const [gameLaunch, setGameLaunch] = useState<ExternalGameLaunch | null>(null);
   const [bookLaunch, setBookLaunch] = useState<ExternalBookModalLaunch | null>(null);
+  const [isContestHubOpen, setIsContestHubOpen] = useState(false);
 
   // Payment & WhatsApp Configuration
   const [merchantPhone, setMerchantPhone] = useState(DEFAULT_MERCHANT_INTL);
@@ -701,153 +702,98 @@ export default function HomePage() {
             }}
           />
 
-          {/* Visible Top NATIONAL CONTEST Banner + All Subjects (KSh 500 each) + Rewards Description */}
-          <div className="mb-3 rounded-2xl border-2 border-amber-300 bg-gradient-to-r from-amber-500/25 via-yellow-400/20 to-emerald-500/25 p-3 sm:p-4 shadow-lg space-y-2.5">
+          {/* ONE Visible Top Hub Button for ALL National & Weekly Contests */}
+          <div className="mb-3 rounded-2xl border-2 border-amber-300 bg-gradient-to-r from-amber-500/25 via-yellow-400/20 to-emerald-500/25 p-3 sm:p-4 shadow-lg space-y-3">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
               <div className="space-y-1">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="inline-flex items-center gap-1 rounded-full bg-amber-300 text-slate-950 px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wider">
                     <Award className="w-3.5 h-3.5" />
-                    GRADES 6, 7, 8 &amp; 9 • 2 HOURS • 100 MARKS
-                  </span>
-                  <span className="text-xs font-bold text-amber-200">
-                    All Subjects National Contest Tests • KSh 500 per Subject (🇰🇪 Kenya &amp; 🌍 East Africa Anthems Included)
+                    PRIMARY (1–6) • JUNIOR (6–9) • SENIOR (10–12) • WEEKLY FRIDAY NIGHT
                   </span>
                 </div>
                 <p className="text-xs sm:text-sm text-white font-semibold leading-snug">
-                  <strong className="text-amber-300">1st:</strong> Brand New Laptop + KSh 20,000 School Fee + New School Uniform •{' '}
-                  <strong className="text-slate-100">2nd:</strong> KSh 10,000 + School Uniform •{' '}
-                  <strong className="text-amber-200">3rd:</strong> KSh 5,000 + School Uniform
+                  <strong className="text-amber-300">National Contests (KSh 500):</strong> 1st Laptop + KSh 20,000 + Uniform • 2nd KSh 10,000 + Uniform • 3rd KSh 5,000 + Uniform •{' '}
+                  <strong className="text-purple-200">Weekly Friday Test (KSh 50):</strong> 1st KSh 1,500 Shopping Voucher &amp; Best Referrer KSh 1,000
                 </p>
               </div>
-              <Link
-                href="/contest"
-                onClick={() => trackInteraction('national_contest_top_banner_click')}
-                className="min-h-[48px] bg-gradient-to-r from-amber-400 via-yellow-300 to-emerald-300 hover:brightness-105 text-slate-950 border-2 border-white px-5 py-2.5 rounded-xl text-sm sm:text-base font-black uppercase tracking-wider inline-flex items-center justify-center gap-2 shadow-[0_0_24px_rgba(251,191,36,0.45)] transition shrink-0"
+              <button
+                type="button"
+                onClick={() => {
+                  trackInteraction('contest_hub_toggle_click');
+                  setIsContestHubOpen((v) => !v);
+                }}
+                className="min-h-[50px] bg-gradient-to-r from-amber-400 via-yellow-300 to-emerald-300 hover:brightness-105 text-slate-950 border-2 border-white px-5 py-2.5 rounded-xl text-sm sm:text-base font-black uppercase tracking-wider inline-flex items-center justify-center gap-2 shadow-[0_0_24px_rgba(251,191,36,0.45)] transition shrink-0 cursor-pointer"
               >
                 <Award className="w-5 h-5" />
-                <span>NATIONAL CONTEST</span>
-              </Link>
+                <span>{isContestHubOpen ? 'HIDE CONTESTS' : 'NATIONAL & WEEKLY CONTESTS'}</span>
+                <ChevronDown className={`w-4 h-4 transition-transform ${isContestHubOpen ? 'rotate-180' : ''}`} />
+              </button>
             </div>
-            <div className="flex flex-wrap gap-1.5 pt-2 border-t border-white/15">
-              {[
-                'Mathematics',
-                'English',
-                'Kiswahili',
-                'Integrated Science',
-                'Social Studies',
-                'Pre-Technical Studies',
-                'Agriculture & Nutrition',
-                'Creative Arts & Sports',
-                'CRE',
-                'IRE',
-              ].map((subj) => (
+
+            {isContestHubOpen && (
+              <div className="pt-3 border-t border-white/20 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
                 <Link
-                  key={subj}
-                  href={`/contest?subject=${encodeURIComponent(subj)}`}
-                  onClick={() => trackInteraction('national_contest_subject_pill_click')}
-                  className="px-2.5 py-1 rounded-lg bg-slate-950/60 hover:bg-amber-300 hover:text-slate-950 text-amber-100 border border-amber-300/40 text-[11px] font-bold transition"
+                  href="/primary-contest"
+                  onClick={() => trackInteraction('primary_contest_hub_click')}
+                  className="p-3 rounded-xl border-2 border-sky-300 bg-sky-950/80 hover:bg-sky-900 text-white transition flex flex-col justify-between gap-2"
                 >
-                  {subj} (KSh 500)
+                  <div>
+                    <div className="text-xs font-black text-sky-300 uppercase">🎒 Primary School (Grades 1–6)</div>
+                    <div className="text-sm font-extrabold mt-0.5">NATIONAL CONTEST — PRIMARY</div>
+                    <div className="text-[11px] text-slate-200 mt-1">KSh 500 • 2 Hrs • 100 Marks • Laptop &amp; Cash Prizes</div>
+                  </div>
+                  <span className="inline-block bg-sky-300 text-slate-950 text-xs font-black px-3 py-1.5 rounded-lg text-center">
+                    Open Primary Contest →
+                  </span>
                 </Link>
-              ))}
-              <a
-                href={`https://wa.me/?text=${encodeURIComponent(
-                  '🏆 NATIONAL CONTEST (Grades 6, 7, 8 & 9) on CBCMaterials.shop! Win a Brand New Laptop, KSh 20,000 School Fee & School Uniforms! Register here: https://www.cbcmaterials.shop/contest'
-                )}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => trackInteraction('national_contest_whatsapp_share_click')}
-                className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-300/60 text-[11px] font-black transition"
-              >
-                📣 Invite on WhatsApp
-              </a>
-              <a
-                href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(
-                  'https://www.cbcmaterials.shop/contest'
-                )}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => trackInteraction('national_contest_fb_share_click')}
-                className="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white border border-blue-300/60 text-[11px] font-black transition"
-              >
-                📘 Share on Facebook
-              </a>
-            </div>
-          </div>
 
-          {/* Visible Top WEEKLY TEST CHALLENGE Banner (Every Friday Night • KSh 50 • Win KSh 1,000) */}
-          <div className="mb-3 rounded-2xl border-2 border-purple-300 bg-gradient-to-r from-purple-900/60 via-indigo-900/50 to-fuchsia-900/50 p-3 sm:p-4 shadow-lg">
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-              <div className="space-y-1">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-purple-300 text-slate-950 px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wider">
-                    🌙 EVERY FRIDAY NIGHT • GRADES 6, 7, 8 &amp; 9
+                <Link
+                  href="/contest"
+                  onClick={() => trackInteraction('junior_contest_hub_click')}
+                  className="p-3 rounded-xl border-2 border-amber-300 bg-blue-950/80 hover:bg-blue-900 text-white transition flex flex-col justify-between gap-2"
+                >
+                  <div>
+                    <div className="text-xs font-black text-amber-300 uppercase">📘 Junior School (Grades 6–9)</div>
+                    <div className="text-sm font-extrabold mt-0.5">NATIONAL CONTEST — JUNIOR</div>
+                    <div className="text-[11px] text-slate-200 mt-1">KSh 500 • 2 Hrs • 100 Marks • Laptop &amp; Cash Prizes</div>
+                  </div>
+                  <span className="inline-block bg-amber-300 text-slate-950 text-xs font-black px-3 py-1.5 rounded-lg text-center">
+                    Open Junior Contest →
                   </span>
-                  <span className="text-xs font-bold text-purple-200">
-                    All Subjects • Entry Fee: Only KSh 50 (STK Push)
+                </Link>
+
+                <Link
+                  href="/senior-contest"
+                  onClick={() => trackInteraction('senior_contest_hub_click')}
+                  className="p-3 rounded-xl border-2 border-rose-300 bg-rose-950/80 hover:bg-rose-900 text-white transition flex flex-col justify-between gap-2"
+                >
+                  <div>
+                    <div className="text-xs font-black text-rose-300 uppercase">🎓 Senior School (Grades 10–12)</div>
+                    <div className="text-sm font-extrabold mt-0.5">NATIONAL CONTEST — SENIOR</div>
+                    <div className="text-[11px] text-slate-200 mt-1">KSh 500 • 2 Hrs • 100 Marks • Laptop &amp; Cash Prizes</div>
+                  </div>
+                  <span className="inline-block bg-rose-300 text-slate-950 text-xs font-black px-3 py-1.5 rounded-lg text-center">
+                    Open Senior Contest →
                   </span>
-                </div>
-                <p className="text-xs sm:text-sm text-white font-semibold leading-snug">
-                  <strong className="text-amber-300">🥇 1st Place Gift:</strong> KSh 1,500 Shopping Voucher! • <strong className="text-emerald-300">Top Referrer:</strong> KSh 1,000 • 100 Marks • 2 Hours
-                </p>
-              </div>
-              <Link
-                href="/weekly-challenge"
-                onClick={() => trackInteraction('weekly_challenge_top_banner_click')}
-                className="min-h-[48px] bg-gradient-to-r from-fuchsia-400 via-purple-300 to-amber-300 hover:brightness-105 text-slate-950 border-2 border-white px-5 py-2.5 rounded-xl text-sm sm:text-base font-black uppercase tracking-wider inline-flex items-center justify-center gap-2 shadow-[0_0_24px_rgba(192,132,252,0.45)] transition shrink-0"
-              >
-                <Sparkles className="w-5 h-5" />
-                <span>WEEKLY TEST CHALLENGE</span>
-              </Link>
-            </div>
-          </div>
+                </Link>
 
-          {/* Visible Top PRIMARY & SENIOR SCHOOL NATIONAL CONTEST Buttons */}
-          <div className="mb-3 grid grid-cols-1 md:grid-cols-2 gap-3">
-            <div className="rounded-2xl border-2 border-sky-300 bg-gradient-to-r from-sky-900/70 via-blue-900/60 to-cyan-900/60 p-3 sm:p-4 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="space-y-1">
-                <span className="inline-flex items-center gap-1 rounded-full bg-sky-300 text-slate-950 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider">
-                  🎒 PRIMARY SCHOOL • GRADES 1–6 • 2 HOURS • 100 MARKS
-                </span>
-                <p className="text-xs text-white font-semibold leading-snug">
-                  <strong className="text-amber-300">1st:</strong> Laptop + KSh 20,000 + Uniform •{' '}
-                  <strong className="text-slate-100">2nd:</strong> KSh 10,000 + Uniform •{' '}
-                  <strong className="text-amber-200">3rd:</strong> KSh 5,000 + Uniform •{' '}
-                  <strong className="text-purple-200">Weekly Friday Test (KSh 50):</strong> 1st KSh 1,500 Shopping Voucher &amp; Top Referrer KSh 1,000
-                </p>
+                <Link
+                  href="/weekly-challenge"
+                  onClick={() => trackInteraction('weekly_challenge_hub_click')}
+                  className="p-3 rounded-xl border-2 border-purple-300 bg-purple-950/80 hover:bg-purple-900 text-white transition flex flex-col justify-between gap-2"
+                >
+                  <div>
+                    <div className="text-xs font-black text-purple-300 uppercase">🌙 Every Friday Night (All Grades)</div>
+                    <div className="text-sm font-extrabold mt-0.5">WEEKLY TEST CHALLENGE</div>
+                    <div className="text-[11px] text-slate-200 mt-1">KSh 50 • 1st: KSh 1,500 Shopping Voucher • Best Referrer: KSh 1,000</div>
+                  </div>
+                  <span className="inline-block bg-purple-300 text-slate-950 text-xs font-black px-3 py-1.5 rounded-lg text-center">
+                    Open Weekly Challenge →
+                  </span>
+                </Link>
               </div>
-              <Link
-                href="/primary-contest"
-                onClick={() => trackInteraction('primary_contest_top_banner_click')}
-                className="min-h-[44px] bg-gradient-to-r from-sky-300 via-cyan-200 to-emerald-300 hover:brightness-105 text-slate-950 border-2 border-white px-4 py-2 rounded-xl text-xs sm:text-sm font-black uppercase tracking-wider inline-flex items-center justify-center gap-1.5 shadow-md transition shrink-0"
-              >
-                <Award className="w-4 h-4" />
-                <span>NATIONAL CONTEST — PRIMARY</span>
-              </Link>
-            </div>
-
-            <div className="rounded-2xl border-2 border-rose-300 bg-gradient-to-r from-rose-900/70 via-red-900/60 to-orange-900/60 p-3 sm:p-4 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="space-y-1">
-                <span className="inline-flex items-center gap-1 rounded-full bg-rose-300 text-slate-950 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider">
-                  🎓 SENIOR SCHOOL • GRADES 10–12 • 2 HOURS • 100 MARKS
-                </span>
-                <p className="text-xs text-white font-semibold leading-snug">
-                  <strong className="text-amber-300">1st:</strong> Laptop + KSh 20,000 + Uniform •{' '}
-                  <strong className="text-slate-100">2nd:</strong> KSh 10,000 + Uniform •{' '}
-                  <strong className="text-amber-200">3rd:</strong> KSh 5,000 + Uniform •{' '}
-                  <strong className="text-purple-200">Weekly Friday Test (KSh 50):</strong> 1st KSh 1,500 Shopping Voucher &amp; Top Referrer KSh 1,000
-                </p>
-              </div>
-              <Link
-                href="/senior-contest"
-                onClick={() => trackInteraction('senior_contest_top_banner_click')}
-                className="min-h-[44px] bg-gradient-to-r from-rose-300 via-amber-200 to-yellow-300 hover:brightness-105 text-slate-950 border-2 border-white px-4 py-2 rounded-xl text-xs sm:text-sm font-black uppercase tracking-wider inline-flex items-center justify-center gap-1.5 shadow-md transition shrink-0"
-              >
-                <Award className="w-4 h-4" />
-                <span>NATIONAL CONTEST — SENIOR</span>
-              </Link>
-            </div>
+            )}
           </div>
 
           {/* Symmetrical 4x4 Orderly Action Grid with Unique Glossy App-Style Emblem Logos (Exact Same Positions 1–16) */}
