@@ -43,6 +43,8 @@ export default function AdminBulkContactsPanel({
   const [rawInput, setRawInput] = useState('');
   const [labelInput, setLabelInput] = useState('National Contest Lead');
   const [searchTerm, setSearchTerm] = useState('');
+  const [showUnsentOnly, setShowUnsentOnly] = useState(false);
+  const [batchSize, setBatchSize] = useState<number>(50);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [channel, setChannel] = useState<'both' | 'whatsapp' | 'inbox'>('both');
   const [messageText, setMessageText] = useState(DEFAULT_BULK_AD);
@@ -119,15 +121,17 @@ export default function AdminBulkContactsPanel({
 
   const filteredContacts = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
-    if (!q) return contacts;
-    return contacts.filter(
-      (c) =>
+    return contacts.filter((c) => {
+      if (showUnsentOnly && c.lastMessagedAt) return false;
+      if (!q) return true;
+      return (
         c.name.toLowerCase().includes(q) ||
         c.phoneLocal.includes(q) ||
         c.phoneIntl.includes(q) ||
         c.label.toLowerCase().includes(q)
-    );
-  }, [contacts, searchTerm]);
+      );
+    });
+  }, [contacts, searchTerm, showUnsentOnly]);
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -321,7 +325,7 @@ export default function AdminBulkContactsPanel({
           setSelectedIds(
             fresh
               .filter((c) => c.enabled !== false && !c.lastMessagedAt)
-              .slice(0, 50)
+              .slice(0, batchSize)
               .map((c) => c.id)
           );
         } else {
@@ -597,6 +601,17 @@ export default function AdminBulkContactsPanel({
                   className="w-full border rounded-xl pl-9 pr-3 py-2 text-sm"
                 />
               </div>
+              <button
+                type="button"
+                onClick={() => setShowUnsentOnly((v) => !v)}
+                className={`text-xs font-black px-3 py-2 rounded-xl border cursor-pointer ${
+                  showUnsentOnly
+                    ? 'bg-amber-500 text-slate-950 border-amber-600'
+                    : 'bg-amber-50 text-amber-900 border-amber-200 hover:bg-amber-100'
+                }`}
+              >
+                ⏳ Unsent ({contacts.filter((c) => c.enabled !== false && !c.lastMessagedAt).length})
+              </button>
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
@@ -761,6 +776,35 @@ export default function AdminBulkContactsPanel({
               className="w-full border rounded-xl p-3 text-xs bg-white"
             />
             <div className="flex flex-wrap items-center gap-2.5">
+              <div className="inline-flex items-center gap-1 bg-white border rounded-xl px-2.5 py-1.5 text-xs">
+                <span className="font-bold text-slate-600">Batch:</span>
+                {[10, 25, 50].map((sz) => (
+                  <button
+                    key={sz}
+                    type="button"
+                    onClick={() => {
+                      setBatchSize(sz);
+                      selectNextUnsent(sz);
+                    }}
+                    className={`px-2 py-0.5 rounded-lg font-black cursor-pointer ${
+                      batchSize === sz ? 'bg-indigo-700 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                    }`}
+                  >
+                    {sz}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowUnsentOnly(true);
+                  selectNextUnsent(batchSize);
+                }}
+                className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-black px-4 py-2.5 rounded-xl text-xs inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <CheckSquare className="w-4 h-4" />
+                <span>⏳ Unsent (Next {Math.min(batchSize, unsentFiltered.length)})</span>
+              </button>
               <button
                 type="button"
                 onClick={handleBulkSend}
@@ -769,14 +813,6 @@ export default function AdminBulkContactsPanel({
               >
                 <Send className="w-4 h-4" />
                 <span>{busy ? 'Sending…' : `🚀 Send Bulk Message to ${selectedIds.length} Customers`}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => selectNextUnsent(50)}
-                className="bg-indigo-700 hover:bg-indigo-800 text-white font-bold px-4 py-2.5 rounded-xl text-xs inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <CheckSquare className="w-4 h-4" />
-                <span>⏭️ Select Next 50 Unsent ({unsentFiltered.length} left)</span>
               </button>
             </div>
           </div>
