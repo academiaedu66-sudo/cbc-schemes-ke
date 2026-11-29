@@ -156,7 +156,9 @@ async function sendViaWhatsAppApi(
   text: string,
   cfg: BulkMessagingConfig
 ): Promise<{ ok: boolean; channel: string; error?: string }> {
-  const metaToken = (cfg.metaAccessToken || process.env.WHATSAPP_ACCESS_TOKEN || '').trim();
+  const metaToken = (cfg.metaAccessToken || process.env.WHATSAPP_ACCESS_TOKEN || '')
+    .replace(/^Bearer\s+/i, '')
+    .trim();
   const metaPhoneId = (cfg.metaPhoneNumberId || process.env.WHATSAPP_PHONE_NUMBER_ID || '').trim();
   if (metaToken && metaPhoneId) {
     try {
@@ -181,7 +183,9 @@ async function sendViaWhatsAppApi(
     }
   }
 
-  const whapiToken = (cfg.whapiToken || process.env.WHAPI_API_TOKEN || '').trim();
+  const whapiToken = (cfg.whapiToken || process.env.WHAPI_API_TOKEN || '')
+    .replace(/^Bearer\s+/i, '')
+    .trim();
   if (whapiToken) {
     try {
       const res = await fetch('https://gate.whapi.cloud/messages/text', {
@@ -194,6 +198,14 @@ async function sendViaWhatsAppApi(
       });
       if (res.ok) return { ok: true, channel: 'Whapi.cloud' };
       const errTxt = await res.text();
+      if (errTxt.includes('Channel not found')) {
+        return {
+          ok: false,
+          channel: 'Whapi.cloud',
+          error:
+            'Whapi Channel not found — open Whapi.cloud, ensure your WhatsApp channel is active/QR-scanned, and paste the active Channel Token in ⚙️ Connect WhatsApp & SMS APIs.',
+        };
+      }
       return { ok: false, channel: 'Whapi.cloud', error: errTxt.slice(0, 120) };
     } catch (e: unknown) {
       return { ok: false, channel: 'Whapi.cloud', error: e instanceof Error ? e.message : 'Network error' };
