@@ -124,6 +124,7 @@ export default function HomePage() {
   const [tscOpenTick, setTscOpenTick] = useState(0);
   const [sideHustlesOpenTick, setSideHustlesOpenTick] = useState(0);
   const [geminiOpenTick, setGeminiOpenTick] = useState(0);
+  const [tuitionOpenRole, setTuitionOpenRole] = useState<'LEARNER' | 'TEACHER' | null>(null);
   const [kjseaModalTick, setKjseaModalTick] = useState(0);
   const [gameLaunch, setGameLaunch] = useState<ExternalGameLaunch | null>(null);
   const [bookLaunch, setBookLaunch] = useState<ExternalBookModalLaunch | null>(null);
@@ -594,12 +595,35 @@ export default function HomePage() {
       setTscOpenTick((c) => c + 1);
     } else if (hubParam === 'counselling') {
       setCounsellingOpenTick((c) => c + 1);
+    } else if (hubParam === 'tuition' || hubParam === 'tutors' || hubParam === 'learner') {
+      setTuitionOpenRole('LEARNER');
+    } else if (hubParam === 'teacher-gigs' || hubParam === 'teaching-gigs' || hubParam === 'teacher') {
+      setTuitionOpenRole('TEACHER');
     } else if (hubParam === 'gaming') {
       setGameLaunch({
         subject: subjectParam || 'Mathematics',
         gradeKey: gradeParam || '7',
         tick: Date.now(),
       });
+    } else {
+      // Uber/Bolt-style Intent Auto-Router: detect search intent from ?q= or search engine referrer
+      let refQuery = '';
+      try {
+        if (document.referrer) {
+          const refUrl = new URL(document.referrer);
+          refQuery = refUrl.searchParams.get('q') || refUrl.searchParams.get('query') || '';
+        }
+      } catch { }
+      const intentText = `${qParam || ''} ${refQuery}`.toLowerCase();
+      if (/(teaching\s*gig|teaching\s*job|tutor\s*job|teacher\s*gig|apply.*teacher|hire.*me.*tutor)/i.test(intentText)) {
+        setTuitionOpenRole('TEACHER');
+      } else if (/(holiday\s*tutor|home\s*tutor|private\s*tutor|tuition|need\s*a\s*tutor|holiday\s*teacher)/i.test(intentText)) {
+        setTuitionOpenRole('LEARNER');
+      } else if (/(side\s*hustle|ai\s*training|paid\s*survey|online\s*job)/i.test(intentText)) {
+        setSideHustlesOpenTick((c) => c + 1);
+      } else if (/(tsc|tpad|payslip)/i.test(intentText)) {
+        setTscOpenTick((c) => c + 1);
+      }
     }
 
     const areaMap: Record<string, string> = {
@@ -1074,7 +1098,10 @@ export default function HomePage() {
         />
 
         {/* TOP FEATURE 1: PERSONAL & HOLIDAY TUITION (STUDENT KSh 1,000 | TEACHER KSh 500 -> WHATSAPP 0705759072) */}
-        <HolidayTuitionCenter />
+        <HolidayTuitionCenter
+          externalOpenRole={tuitionOpenRole}
+          onClearExternalRole={() => setTuitionOpenRole(null)}
+        />
 
         {/* TOP FEATURE 2: GEMINI AI GUIDANCE & COUNSELLING (IMMEDIATELY ASKS PARENT OR LEARNER) */}
         <GuidanceCounsellingHub externalTriggerCount={counsellingOpenTick} />

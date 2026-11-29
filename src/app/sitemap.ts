@@ -50,6 +50,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.95,
     },
     {
+      url: `${SITE_URL}/tutors-kenya`,
+      lastModified: nowIso,
+      changeFrequency: 'daily',
+      priority: 0.96,
+    },
+    {
+      url: `${SITE_URL}/teaching-gigs-kenya`,
+      lastModified: nowIso,
+      changeFrequency: 'daily',
+      priority: 0.96,
+    },
+    {
       url: `${SITE_URL}/marketplace`,
       lastModified: nowIso,
       changeFrequency: 'daily',
