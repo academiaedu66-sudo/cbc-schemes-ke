@@ -44,6 +44,7 @@ import OmnichannelSocialSeoPanel from '@/components/OmnichannelSocialSeoPanel';
 import CustomerSensorAdminBanner from '@/components/CustomerSensorAdminBanner';
 import AdminCustomersVaultPanel from '@/components/AdminCustomersVaultPanel';
 import AdminBulkContactsPanel from '@/components/AdminBulkContactsPanel';
+import AdminSideHustlesPanel from '@/components/AdminSideHustlesPanel';
 import AdminLiveTrafficMonetizationPanel from '@/components/AdminLiveTrafficMonetizationPanel';
 import AdminDonationsPanel from '@/components/AdminDonationsPanel';
 import AdminTuitionPanel from '@/components/AdminTuitionPanel';
@@ -604,6 +605,9 @@ export default function AdminDashboardPage() {
 
         {/* BULK CONTACTS UPLOAD & MESSAGING (100+ NUMBERS: WHATSAPP & INBOX) */}
         <AdminBulkContactsPanel password={password} />
+
+        {/* SIDE HUSTLES RESUME TAILOR & JOB-LINK CV GENERATOR */}
+        <AdminSideHustlesPanel password={password} />
 
         {/* BACKEND ANTI-HACKER SHIELD, 2-STEP VERIFICATION & WEBSITE BACKUP */}
         <AdminSecurityBackupPanel password={password} />

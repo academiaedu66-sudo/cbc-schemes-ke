@@ -80,7 +80,7 @@ export async function POST(req: Request) {
                 ? 1950
                 : serviceType === 'LEARNER_DONATION'
                   ? parsedDonationKes
-                  : serviceType === 'AD_PACKAGE_INFEED'
+                  : serviceType === 'AD_PACKAGE_INFEED' || serviceType === 'CV_RESUME_GENERATOR'
                     ? 1500
                     : serviceType === 'AD_PACKAGE_LEADERBOARD'
                       ? 3500
@@ -196,6 +196,14 @@ export async function POST(req: Request) {
         title:
           cleanBookTitle ||
           `Needy Learners Education Support Donation ($${parsedDonationUsd.toLocaleString()} / KSh ${stkPushKes.toLocaleString()})`,
+      };
+    } else if (serviceType === 'CV_RESUME_GENERATOR') {
+      resource = {
+        id: null,
+        price: 1500,
+        title:
+          cleanBookTitle ||
+          'AI Job-Link Tailored CV & Resume Bundle (KSh 1,500)',
       };
     } else if (serviceType === 'AD_PACKAGE_INFEED') {
       resource = {

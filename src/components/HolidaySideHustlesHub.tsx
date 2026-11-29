@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { AdSlot, useMonetization } from '@/components/MonetizationEngine';
+import CvResumeGeneratorButton from '@/components/CvResumeGeneratorButton';
 
 interface HustlePlatform {
   id: string;
@@ -897,14 +898,17 @@ export default function HolidaySideHustlesHub({
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={openSideHustles}
-          className="shrink-0 inline-flex items-center justify-center gap-2 bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-xs sm:text-sm px-5 py-3.5 rounded-xl shadow-lg transition cursor-pointer"
-        >
-          <Briefcase className="w-4 h-4" />
-          <span>HOLIDAY SIDE HUSTLES</span>
-        </button>
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0">
+          <CvResumeGeneratorButton compact />
+          <button
+            type="button"
+            onClick={openSideHustles}
+            className="shrink-0 inline-flex items-center justify-center gap-2 bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-xs sm:text-sm px-5 py-3.5 rounded-xl shadow-lg transition cursor-pointer"
+          >
+            <Briefcase className="w-4 h-4" />
+            <span>HOLIDAY SIDE HUSTLES</span>
+          </button>
+        </div>
       </section>
 
       {/* MODAL: ALL AI TRAINING COMPANIES + ALL SURVEY ACCOUNTS */}
