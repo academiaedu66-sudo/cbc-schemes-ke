@@ -150,6 +150,20 @@ async function sendText(sock, phoneRaw, text) {
   return phoneIntl;
 }
 
+async function sendTextWithRetry(stateRef, phoneRaw, text) {
+  try {
+    return await sendText(stateRef.sock, phoneRaw, text);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (msg.includes('Connection Closed') || msg.includes('Stream Errored')) {
+      console.log('🔄 WhatsApp socket dropped mid-batch — reconnecting...');
+      stateRef.sock = await connectWhatsApp();
+      return await sendText(stateRef.sock, phoneRaw, text);
+    }
+    throw err;
+  }
+}
+
 async function main() {
   const isServer = process.argv.includes('--server');
   const isSend = process.argv.includes('--send');
@@ -160,11 +174,11 @@ async function main() {
     process.exit(0);
   }
 
-  const sock = await connectWhatsApp();
+  const stateRef = { sock: await connectWhatsApp() };
 
   if (testPhone) {
     const text = DEFAULT_MESSAGE.replace(/\{name\}/g, 'Friend');
-    const sentTo = await sendText(sock, testPhone, text);
+    const sentTo = await sendTextWithRetry(stateRef, testPhone, text);
     console.log(`✅ Test message sent to +${sentTo}`);
     process.exit(0);
   }
@@ -183,7 +197,7 @@ async function main() {
       const name = String(c.name || 'Friend').trim() || 'Friend';
       const msg = DEFAULT_MESSAGE.replace(/\{name\}/g, name);
       try {
-        const sentTo = await sendText(sock, c.phone, msg);
+        const sentTo = await sendTextWithRetry(stateRef, c.phone, msg);
         sent++;
         console.log(`[${sent + failed}/${batch.length}] ✅ Sent to ${name} (+${sentTo})`);
       } catch (err) {
@@ -220,7 +234,7 @@ async function main() {
             res.end(JSON.stringify({ error: 'Missing phone or message' }));
             return;
           }
-          const sentTo = await sendText(sock, phone, text);
+          const sentTo = await sendTextWithRetry(stateRef, phone, text);
           res.writeHead(200, { 'Content-Type': 'application/json' });
           res.end(JSON.stringify({ ok: true, to: sentTo }));
         } catch (err) {
