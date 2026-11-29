@@ -93,40 +93,47 @@ async function connectWhatsApp() {
   const { version } = await fetchLatestBaileysVersion();
 
   return new Promise((resolve, reject) => {
-    const sock = makeWASocket({
-      version,
-      auth: state,
-      printQRInTerminal: false,
-    });
+    const startSocket = () => {
+      const sock = makeWASocket({
+        version,
+        auth: state,
+        printQRInTerminal: false,
+      });
 
-    sock.ev.on('creds.update', saveCreds);
+      sock.ev.on('creds.update', saveCreds);
 
-    if (!sock.authState.creds.registered) {
-      setTimeout(async () => {
-        try {
-          const code = await sock.requestPairingCode(TARGET_PHONE);
-          console.log('\n=======================================================');
-          console.log(`WHATSAPP 0728595160 8-DIGIT PAIRING CODE:  ${code}`);
-          console.log('WhatsApp on 0728595160 -> Linked Devices -> Link with phone number instead -> Enter code!');
-          console.log('=======================================================\n');
-        } catch (err) {
-          console.error('Pairing code error:', err.message);
-        }
-      }, 3000);
-    }
-
-    sock.ev.on('connection.update', (update) => {
-      const { connection, lastDisconnect } = update;
-      if (connection === 'open') {
-        console.log('✅ Connected to WhatsApp +254728595160!');
-        resolve(sock);
-      } else if (connection === 'close') {
-        const statusCode = lastDisconnect?.error?.output?.statusCode;
-        if (statusCode === DisconnectReason.loggedOut) {
-          reject(new Error('WhatsApp session logged out. Delete .whatsapp-status-auth-0728595160 and re-pair.'));
-        }
+      if (!sock.authState.creds.registered) {
+        setTimeout(async () => {
+          try {
+            const code = await sock.requestPairingCode(TARGET_PHONE);
+            console.log('\n=======================================================');
+            console.log(`WHATSAPP 0728595160 8-DIGIT PAIRING CODE:  ${code}`);
+            console.log('WhatsApp on 0728595160 -> Linked Devices -> Link with phone number instead -> Enter code!');
+            console.log('=======================================================\n');
+          } catch (err) {
+            console.error('Pairing code error:', err.message);
+          }
+        }, 3000);
       }
-    });
+
+      sock.ev.on('connection.update', (update) => {
+        const { connection, lastDisconnect } = update;
+        if (connection === 'open') {
+          console.log('✅ Connected to WhatsApp +254728595160!');
+          resolve(sock);
+        } else if (connection === 'close') {
+          const statusCode = lastDisconnect?.error?.output?.statusCode;
+          if (statusCode === DisconnectReason.loggedOut) {
+            reject(new Error('WhatsApp session logged out. Delete .whatsapp-status-auth-0728595160 and re-pair.'));
+          } else {
+            console.log('Reconnecting to WhatsApp +254728595160...');
+            setTimeout(startSocket, 2000);
+          }
+        }
+      });
+    };
+
+    startSocket();
   });
 }
 
