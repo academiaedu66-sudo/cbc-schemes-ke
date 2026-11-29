@@ -208,7 +208,7 @@ export default function AdminCustomersVaultPanel({
             onClick={async () => {
               try {
                 const res = await fetch('/api/seo/sensor?cron=manual', {
-                  headers: { 'x-admin-password': password },
+                  headers: buildHeaders(),
                 });
                 const data = await res.json();
                 alert(`SEO monitor invoked. Status: ${res.status}\n${JSON.stringify(data)}`);
