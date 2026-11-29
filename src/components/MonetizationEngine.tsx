@@ -126,9 +126,9 @@ interface MonetizationContextValue {
 
 const MonetizationContext = createContext<MonetizationContextValue>({
   config: DEFAULT_PUBLIC_CONFIG,
-  trackInteraction: () => {},
-  trackAdImpression: () => {},
-  trackAdClick: () => {},
+  trackInteraction: () => { },
+  trackAdImpression: () => { },
+  trackAdClick: () => { },
 });
 
 function sendTrackBeacon(payload: {
@@ -153,7 +153,7 @@ function sendTrackBeacon(payload: {
     headers: { 'Content-Type': 'application/json' },
     body,
     keepalive: true,
-  }).catch(() => {});
+  }).catch(() => { });
 }
 
 declare global {
@@ -201,19 +201,19 @@ export function MonetizationProvider({ children }: { children: React.ReactNode }
               !scriptUrl.includes('admin-sw.js') &&
               (scriptUrl.endsWith('/sw.js') || /3nbf4|monetag|nap5k|n6wxm|quge5/i.test(scriptUrl))
             ) {
-              reg.unregister().catch(() => {});
+              reg.unregister().catch(() => { });
             }
           });
         })
-        .catch(() => {});
+        .catch(() => { });
     }
 
     // 2. Actively purge any external third-party company ad scripts, iframes, or high-z-index injected overlays
     const purgeExternalCompanyAds = () => {
       const unauthorizedNodes = document.querySelectorAll(
         '#adsterra-main-unit, #cbc-monetag-vignette-js, #cbc-monetag-inpagepush-js, #cbc-monetag-multitag-js, #cbc-custom-adnetwork-js, #cbc-adsense-script, #cbc-google-adsense-js, ins.adsbygoogle, ' +
-          'script[src*="afders.org"], script[src*="asiafilm.org"], script[src*="n6wxm.com"], script[src*="nap5k.com"], script[src*="quge5.com"], script[src*="3nbf4.com"], script[src*="uplcm.com"], script[src*="googlesyndication.com"], script[src*="doubleclick.net"], script[src*="onclickads"], ' +
-          'iframe[src*="n6wxm"], iframe[src*="nap5k"], iframe[src*="quge5"], iframe[src*="3nbf4"], iframe[src*="afders"], iframe[src*="asiafilm"], iframe[src*="doubleclick"], iframe[src*="googlesyndication"]'
+        'script[src*="afders.org"], script[src*="asiafilm.org"], script[src*="n6wxm.com"], script[src*="nap5k.com"], script[src*="quge5.com"], script[src*="3nbf4.com"], script[src*="uplcm.com"], script[src*="googlesyndication.com"], script[src*="doubleclick.net"], script[src*="onclickads"], ' +
+        'iframe[src*="n6wxm"], iframe[src*="nap5k"], iframe[src*="quge5"], iframe[src*="3nbf4"], iframe[src*="afders"], iframe[src*="asiafilm"], iframe[src*="doubleclick"], iframe[src*="googlesyndication"]'
       );
       unauthorizedNodes.forEach((el) => el.remove());
 
@@ -267,7 +267,7 @@ export function MonetizationProvider({ children }: { children: React.ReactNode }
           }));
         }
       })
-      .catch(() => {});
+      .catch(() => { });
 
     if (!viewRecordedRef.current) {
       viewRecordedRef.current = true;
@@ -284,7 +284,7 @@ export function MonetizationProvider({ children }: { children: React.ReactNode }
         try {
           const sp = new URLSearchParams(window.location.search);
           detectedQuery = sp.get('q') || sp.get('hub') || sp.get('area') || '';
-        } catch {}
+        } catch { }
 
         fetch('/api/seo/sensor', {
           method: 'POST',
@@ -295,7 +295,7 @@ export function MonetizationProvider({ children }: { children: React.ReactNode }
             searchQuery: detectedQuery,
           }),
           keepalive: true,
-        }).catch(() => {});
+        }).catch(() => { });
       }
     }
 
@@ -388,7 +388,7 @@ export function MonetizationProvider({ children }: { children: React.ReactNode }
 
     // 1. Register Monetag Push Service Worker (/sw.js -> Zone #12288320) immediately (0ms, zero UI obstruction)
     if (config.adNetworkProvider === 'monetag' && 'serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/sw.js').catch(() => {});
+      navigator.serviceWorker.register('/sw.js').catch(() => { });
     }
 
     const injectInPagePushOrCustom = () => {
@@ -464,7 +464,7 @@ export function MonetizationProvider({ children }: { children: React.ReactNode }
       ) {
         alreadyCompletedSong = true;
       }
-    } catch {}
+    } catch { }
 
     if (alreadyCompletedSong) {
       injectInPagePushOrCustom();
@@ -509,7 +509,7 @@ export function MonetizationProvider({ children }: { children: React.ReactNode }
     if (typeof window !== 'undefined' && typeof window.fbq === 'function') {
       try {
         window.fbq('track', 'ViewContent', { content_name: interactionType });
-      } catch {}
+      } catch { }
     }
   }, []);
 
@@ -522,7 +522,7 @@ export function MonetizationProvider({ children }: { children: React.ReactNode }
     if (typeof window !== 'undefined' && typeof window.fbq === 'function') {
       try {
         window.fbq('track', 'Lead', { content_name: placement });
-      } catch {}
+      } catch { }
     }
   }, []);
 

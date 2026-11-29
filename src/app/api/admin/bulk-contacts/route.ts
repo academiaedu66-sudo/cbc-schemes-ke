@@ -26,6 +26,7 @@ export interface BulkMessagingConfig {
   whatsappWebhookUrl?: string;
   atUsername?: string;
   atApiKey?: string;
+  atSenderId?: string;
   twilioSid?: string;
   twilioToken?: string;
   twilioFrom?: string;
@@ -224,6 +225,7 @@ async function sendViaSmsInboxApi(
 ): Promise<{ ok: boolean; channel: string; error?: string }> {
   const atKey = (cfg.atApiKey || process.env.AFRICASTALKING_API_KEY || '').trim();
   const atUser = (cfg.atUsername || process.env.AFRICASTALKING_USERNAME || '').trim();
+  const senderId = (cfg.atSenderId || process.env.AFRICASTALKING_SENDER_ID || 'CBCKENYA').trim();
   if (atKey && atUser) {
     try {
       const params = new URLSearchParams({
@@ -231,6 +233,7 @@ async function sendViaSmsInboxApi(
         to: `+${phoneIntl}`,
         message: text,
       });
+      if (senderId) params.set('from', senderId);
       const res = await fetch('https://api.africastalking.com/version1/messaging', {
         method: 'POST',
         headers: {
@@ -355,6 +358,7 @@ export async function POST(req: NextRequest) {
         whatsappWebhookUrl: body.whatsappWebhookUrl !== undefined ? String(body.whatsappWebhookUrl).trim() || current.whatsappWebhookUrl : current.whatsappWebhookUrl,
         atUsername: body.atUsername !== undefined ? String(body.atUsername).trim() || current.atUsername : current.atUsername,
         atApiKey: body.atApiKey !== undefined ? String(body.atApiKey).trim() || current.atApiKey : current.atApiKey,
+        atSenderId: body.atSenderId !== undefined ? String(body.atSenderId).trim() || current.atSenderId : current.atSenderId,
         twilioSid: body.twilioSid !== undefined ? String(body.twilioSid).trim() || current.twilioSid : current.twilioSid,
         twilioToken: body.twilioToken !== undefined ? String(body.twilioToken).trim() || current.twilioToken : current.twilioToken,
         twilioFrom: body.twilioFrom !== undefined ? String(body.twilioFrom).trim() || current.twilioFrom : current.twilioFrom,

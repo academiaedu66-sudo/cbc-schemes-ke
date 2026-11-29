@@ -26,7 +26,7 @@ interface BulkSendResult {
 }
 
 const DEFAULT_BULK_AD =
-  'Hello {name}! 🏆 NATIONAL CONTEST (Grades 6, 7, 8 & 9) is on cbcmaterials.shop! Win a Brand New Laptop, KSh 20,000 School Fee & School Uniform. Register for any subject (KSh 500): https://www.cbcmaterials.shop/contest';
+  'Hello {name}, CBCKENYA invites you to participate in our National & Weekly Friday Night CBC Contests (Primary 1–6, Junior 6–9 & Senior 10–12)! 🏆 Gifts: Brand New Laptop, KSh 20,000 School Fee, School Uniforms, KSh 1,500 Shopping Vouchers & KSh 2,000 + Brand New Shoes for top referrers. 📚 We also offer 2026 CBC Schemes, Lesson Notes, KJSEA/KPSEA Exams, Holiday Tuition & Tutor Peter Videos. Register here: https://www.cbcmaterials.shop/contest';
 
 export default function AdminBulkContactsPanel({
   password,
@@ -57,6 +57,7 @@ export default function AdminBulkContactsPanel({
     whatsappWebhookUrl: '',
     atUsername: '',
     atApiKey: '',
+    atSenderId: 'CBCKENYA',
     twilioSid: '',
     twilioToken: '',
     twilioFrom: '',
@@ -450,6 +451,13 @@ export default function AdminBulkContactsPanel({
                     placeholder="Africa's Talking API Key"
                     value={apiForm.atApiKey}
                     onChange={(e) => setApiForm({ ...apiForm, atApiKey: e.target.value })}
+                    className="w-full rounded px-2.5 py-1.5 bg-slate-950 border border-slate-700 text-white"
+                  />
+                  <input
+                    type="text"
+                    placeholder="SMS Sender ID (e.g. CBCKENYA)"
+                    value={apiForm.atSenderId}
+                    onChange={(e) => setApiForm({ ...apiForm, atSenderId: e.target.value })}
                     className="w-full rounded px-2.5 py-1.5 bg-slate-950 border border-slate-700 text-white"
                   />
                   <input
