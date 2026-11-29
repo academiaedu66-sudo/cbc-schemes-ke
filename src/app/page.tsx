@@ -789,7 +789,7 @@ export default function HomePage() {
                   </span>
                 </div>
                 <p className="text-xs sm:text-sm text-white font-semibold leading-snug">
-                  <strong className="text-amber-300">🥇 1st Place Gift:</strong> KSh 1,000 Cash Gift! • 100 Marks • 2 Hours • Kenya &amp; East Africa Anthems Included
+                  <strong className="text-amber-300">🥇 1st Place Gift:</strong> KSh 1,500 Shopping Voucher! • <strong className="text-emerald-300">Top Referrer:</strong> KSh 1,000 • 100 Marks • 2 Hours
                 </p>
               </div>
               <Link

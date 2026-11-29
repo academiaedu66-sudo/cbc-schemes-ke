@@ -66,7 +66,7 @@ export default function ContestPageClient({ mode }: { mode: 'national' | 'weekly
   })();
 
   const shareText = isWeekly
-    ? `🌙 WEEKLY TEST CHALLENGE (Every Friday Night · Grades 6, 7, 8 & 9) on CBCMaterials.shop!\n🥇 1st Place Gift: KSh 1,000 Cash!\nEntry Fee: Only KSh 50! Register for ${selectedGrade} ${selectedSubject} using my invite link:`
+    ? `🌙 WEEKLY TEST CHALLENGE (Every Friday Night · Grades 6, 7, 8 & 9) on CBCMaterials.shop!\n🥇 1st Place Gift: KSh 1,500 Shopping Voucher!\n🏅 Top Referrer: KSh 1,000!\nEntry Fee: Only KSh 50! Register for ${selectedGrade} ${selectedSubject} using my invite link:`
     : `🏆 NATIONAL CONTEST (Grades 6, 7, 8 & 9) on CBCMaterials.shop!\n🥇 1st: Brand New Laptop + KSh 20,000 School Fee + Uniform\n🥈 2nd: KSh 10,000 + Uniform\n🥉 3rd: KSh 5,000 + Uniform\nRegister for ${selectedGrade} ${selectedSubject} (KSh 500) using my invite link:`;
   const shareUrl = uniqueInviteUrl;
 
@@ -229,8 +229,8 @@ export default function ContestPageClient({ mode }: { mode: 'national' | 'weekly
             <div className="bg-yellow-400 text-gray-900 rounded-xl p-4 shadow">
               <div className="text-2xl">🥇</div>
               <div className="font-extrabold text-base">1st Place Winner Gift</div>
-              <div className="text-lg font-black">KSh 1,000 Cash Gift!</div>
-              <div className="text-xs font-semibold mt-1">Held Every Friday Night</div>
+              <div className="text-lg font-black">KSh 1,500 Shopping Voucher!</div>
+              <div className="text-xs font-semibold mt-1">Held Every Friday Night · Top Referrer Wins KSh 1,000</div>
             </div>
           </div>
         ) : (
@@ -349,7 +349,7 @@ export default function ContestPageClient({ mode }: { mode: 'national' | 'weekly
         </h2>
         <ul className="list-disc ml-5 space-y-1 text-sm">
           {isWeekly && (
-            <li>Held <strong>every Friday at night</strong>. Number 1 wins a <strong>KSh 1,000 cash gift</strong>!</li>
+            <li>Held <strong>every Friday at night</strong>. Number 1 wins a <strong>KSh 1,500 Shopping Voucher</strong>!</li>
           )}
           <li>Select your <strong>Grade (6, 7, 8, or 9)</strong> and subject test above and pay <strong>KSh {feeKes}</strong> via M-Pesa STK Push to be placed into the right test.</li>
           <li>Immediately after payment, you will be notified that the test is almost here and will open soon.</li>
@@ -473,17 +473,20 @@ export default function ContestPageClient({ mode }: { mode: 'national' | 'weekly
         </div>
       </section>
 
-      {/* ── VIRAL REFERRAL REWARD: KSh 2,000 + BRAND NEW SHOES ── */}
+      {/* ── VIRAL REFERRAL REWARD ── */}
       <section className="mb-6 p-4 border-2 border-emerald-500 rounded-xl bg-emerald-50 space-y-3">
         <div>
           <span className="inline-block bg-amber-400 text-slate-950 text-[11px] font-black uppercase px-2.5 py-0.5 rounded-full mb-1">
-            👟 TOP REFERRER REWARD: KSh 2,000 + BRAND NEW SHOES!
+            {isWeekly
+              ? '🎁 TOP REFERRER REWARD: KSh 1,000!'
+              : '👟 TOP REFERRER REWARD: KSh 2,000 + BRAND NEW SHOES!'}
           </span>
           <h2 className="text-lg font-bold text-emerald-950">
             📣 Invite Fellow Learners With Your Unique Referral Link
           </h2>
           <p className="text-sm text-emerald-900">
-            The learner who refers the most fellow learners who <strong>pay and are confirmed</strong> wins <strong>KSh 2,000 + Brand New Shoes</strong>! Every friend who registers via your link automatically records your <strong>Phone Number &amp; School</strong>.
+            The learner who refers the most fellow learners who <strong>pay and are confirmed</strong> wins{' '}
+            <strong>{isWeekly ? 'KSh 1,000' : 'KSh 2,000 + Brand New Shoes'}</strong>! Every friend who registers via your link automatically records your <strong>Phone Number &amp; School</strong>.
           </p>
         </div>
 

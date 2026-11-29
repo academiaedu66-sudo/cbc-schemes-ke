@@ -187,10 +187,12 @@ export default function LeaderboardPage() {
         </table>
       )}
 
-      {/* ── TOP REFERRERS LEADERBOARD (KSh 2,000 + BRAND NEW SHOES) ── */}
+      {/* ── TOP REFERRERS LEADERBOARD ── */}
       <div className="mt-10">
         <h2 className="text-2xl font-bold mb-1">
-          👟 Top Referrers Leaderboard — Win KSh 2,000 + Brand New Shoes!
+          {contestType === "weekly"
+            ? "🎁 Top Referrers Leaderboard — Win KSh 1,000!"
+            : "👟 Top Referrers Leaderboard — Win KSh 2,000 + Brand New Shoes!"}
         </h2>
         <p className="text-sm text-gray-600 mb-3">
           Only confirmed &amp; paid participants count toward referral rankings.
