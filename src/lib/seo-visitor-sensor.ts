@@ -189,6 +189,12 @@ export async function runDailyAutomatedSeoRankSync(): Promise<{
     `${SITE_URL}/grades/pp2`,
     ...Array.from({ length: 12 }, (_, i) => `${SITE_URL}/grades/grade-${i + 1}`),
     `${SITE_URL}/advertise`,
+    `${SITE_URL}/tutors-kenya`,
+    `${SITE_URL}/teaching-gigs-kenya`,
+    `${SITE_URL}/contest`,
+    `${SITE_URL}/weekly-challenge`,
+    `${SITE_URL}/primary-contest`,
+    `${SITE_URL}/senior-contest`,
   ];
 
   const statuses: Record<string, number | string> = {};
