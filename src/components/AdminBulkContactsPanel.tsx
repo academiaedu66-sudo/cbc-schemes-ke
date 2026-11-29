@@ -345,6 +345,63 @@ export default function AdminBulkContactsPanel({
     }
   };
 
+  const handleSendAllUnsent = async () => {
+    const allUnsentIds = contacts
+      .filter((c) => c.enabled !== false && !c.lastMessagedAt)
+      .map((c) => c.id);
+    if (allUnsentIds.length === 0) {
+      setStatusMsg('✅ All active contacts have already been sent (excluding deleted).');
+      return;
+    }
+    setBusy(true);
+    setSendResults([]);
+    const chunkSize = 50;
+    const totalChunks = Math.ceil(allUnsentIds.length / chunkSize);
+    let totalWa = 0;
+    let totalSms = 0;
+    const aggregatedResults: BulkSendResult[] = [];
+    try {
+      for (let i = 0; i < totalChunks; i++) {
+        const chunkIds = allUnsentIds.slice(i * chunkSize, (i + 1) * chunkSize);
+        setStatusMsg(
+          `⏳ Sending to ALL Unsent: batch ${i + 1}/${totalChunks} (${Math.min((i + 1) * chunkSize, allUnsentIds.length)}/${allUnsentIds.length})...`
+        );
+        const res = await fetch('/api/admin/bulk-contacts', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-admin-password': password,
+          },
+          body: JSON.stringify({
+            action: 'send_bulk',
+            contactIds: chunkIds,
+            channel,
+            message: messageText,
+          }),
+        });
+        const data = await res.json();
+        if (!data?.ok) {
+          setStatusMsg(`❌ Stopped at batch ${i + 1}: ${data?.error || 'Send failed'}`);
+          break;
+        }
+        totalWa += Number(data.whatsappSentCount || 0);
+        totalSms += Number(data.inboxSentCount || 0);
+        if (Array.isArray(data.results)) {
+          aggregatedResults.push(...data.results);
+          setSendResults([...aggregatedResults]);
+        }
+      }
+      setStatusMsg(
+        `✅ Finished ALL Unsent (${allUnsentIds.length} contacts, excl. sent & deleted) — WhatsApp Sent: ${totalWa}, SMS Sent: ${totalSms}.`
+      );
+      await loadContacts();
+    } catch {
+      setStatusMsg('❌ Network error while sending to all unsent.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleSaveApiConfig = async () => {
     setBusy(true);
     setStatusMsg('');
@@ -820,6 +877,17 @@ export default function AdminBulkContactsPanel({
                   {busy
                     ? 'Sending…'
                     : `🚀 Send Bulk Message to ${selectedIds.length || Math.min(batchSize, unsentFiltered.length)} Customers`}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleSendAllUnsent()}
+                disabled={busy || contacts.filter((c) => c.enabled !== false && !c.lastMessagedAt).length === 0}
+                className="bg-purple-700 hover:bg-purple-800 disabled:opacity-50 text-white font-black px-5 py-2.5 rounded-xl text-sm inline-flex items-center gap-2 cursor-pointer"
+              >
+                <Send className="w-4 h-4" />
+                <span>
+                  🚀 Send to ALL Unsent ({contacts.filter((c) => c.enabled !== false && !c.lastMessagedAt).length} — Excl. Sent &amp; Deleted)
                 </span>
               </button>
             </div>
