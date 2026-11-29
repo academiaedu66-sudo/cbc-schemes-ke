@@ -26,7 +26,7 @@ interface BulkSendResult {
 }
 
 const DEFAULT_BULK_AD =
-  'Hello {name}, CBCKENYA invites you to participate in our National & Weekly Friday Night CBC Contests (Primary 1–6, Junior 6–9 & Senior 10–12)! 🏆 Gifts: Brand New Laptop, KSh 20,000 School Fee, School Uniforms, KSh 1,500 Shopping Vouchers & KSh 2,000 + Brand New Shoes for top referrers. 📚 We also offer 2026 CBC Schemes, Lesson Notes, KJSEA/KPSEA Exams, Holiday Tuition & Tutor Peter Videos. Register here: https://www.cbcmaterials.shop/contest';
+  'Hello {name}, *CBCKENYA.SHOP* invites you to participate in our National & Weekly Friday Night CBC Contests (Primary 1–6, Junior 6–9 & Senior 10–12)! 🏆 Gifts: Brand New Laptop, KSh 20,000 School Fee, School Uniforms, KSh 1,500 Shopping Vouchers & KSh 2,000 + Brand New Shoes for top referrers. 📚 We also offer 2026 CBC Schemes, Lesson Notes, KJSEA/KPSEA Exams, Holiday Tuition & Tutor Peter Videos. Register here: https://www.cbcmaterials.shop/contest';
 
 export default function AdminBulkContactsPanel({
   password,
