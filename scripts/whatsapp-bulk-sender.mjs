@@ -171,10 +171,11 @@ async function main() {
 
   if (isSend) {
     const limit = Math.max(1, Number(getArgValue('--limit', '50')) || 50);
+    const skip = Math.max(0, Number(getArgValue('--skip', '0')) || 0);
     const delayMs = Math.max(3000, Number(getArgValue('--delay', '8000')) || 8000);
     const contacts = await fetchActiveContacts();
-    const batch = contacts.slice(0, limit);
-    console.log(`Found ${contacts.length} active contacts. Sending to first ${batch.length} (delay ${delayMs}ms)...`);
+    const batch = contacts.slice(skip, skip + limit);
+    console.log(`Found ${contacts.length} active contacts. Sending ${batch.length} (from #${skip + 1} to #${skip + batch.length}, delay ${delayMs}ms)...`);
 
     let sent = 0;
     let failed = 0;
