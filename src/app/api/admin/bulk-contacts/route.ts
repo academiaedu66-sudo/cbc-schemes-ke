@@ -247,25 +247,48 @@ async function sendViaSmsInboxApi(
 ): Promise<{ ok: boolean; channel: string; error?: string }> {
   const atKey = (cfg.atApiKey || process.env.AFRICASTALKING_API_KEY || '').trim();
   const atUser = (cfg.atUsername || process.env.AFRICASTALKING_USERNAME || '').trim();
-  const senderId = (cfg.atSenderId || process.env.AFRICASTALKING_SENDER_ID || 'CBCKENYA').trim();
+  const senderId = (cfg.atSenderId || process.env.AFRICASTALKING_SENDER_ID || '').trim();
   if (atKey && atUser) {
     try {
-      const params = new URLSearchParams({
-        username: atUser,
-        to: `+${phoneIntl}`,
-        message: text,
-      });
-      if (senderId) params.set('from', senderId);
-      const res = await fetch('https://api.africastalking.com/version1/messaging', {
-        method: 'POST',
-        headers: {
-          apiKey: atKey,
-          Accept: 'application/json',
-          'Content-Type': 'application/x-www-form-urlencoded',
-        },
-        body: params.toString(),
-      });
-      if (res.ok) return { ok: true, channel: "Africa's Talking SMS" };
+      const sendAt = async (fromId: string) => {
+        const params = new URLSearchParams({
+          username: atUser,
+          to: `+${phoneIntl}`,
+          message: text,
+        });
+        if (fromId) params.set('from', fromId);
+        return fetch('https://api.africastalking.com/version1/messaging', {
+          method: 'POST',
+          headers: {
+            apiKey: atKey,
+            Accept: 'application/json',
+            'Content-Type': 'application/x-www-form-urlencoded',
+          },
+          body: params.toString(),
+        });
+      };
+
+      let res = await sendAt(senderId);
+      if (!res.ok && senderId) {
+        const errBody = await res.text();
+        if (errBody.includes('InvalidSenderId')) {
+          res = await sendAt('');
+        } else {
+          return { ok: false, channel: "Africa's Talking SMS", error: errBody.slice(0, 120) };
+        }
+      }
+      if (res.ok) {
+        const data = await res.json().catch(() => null);
+        const rec = data?.SMSMessageData?.Recipients?.[0];
+        if (rec && rec.statusCode && rec.statusCode !== 100 && rec.statusCode !== 101 && rec.statusCode !== 102) {
+          return {
+            ok: false,
+            channel: "Africa's Talking SMS",
+            error: `${rec.status || 'Not delivered'} (code ${rec.statusCode})`,
+          };
+        }
+        return { ok: true, channel: "Africa's Talking SMS" };
+      }
       const errTxt = await res.text();
       return { ok: false, channel: "Africa's Talking SMS", error: errTxt.slice(0, 120) };
     } catch (e: unknown) {
