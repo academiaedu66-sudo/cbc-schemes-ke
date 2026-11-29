@@ -71,7 +71,14 @@ export default function AdminBulkContactsPanel({
       });
       const data = await res.json();
       if (data.ok) {
-        setContacts(data.contacts || []);
+        const loadedContacts: BulkContact[] = data.contacts || [];
+        setContacts(loadedContacts);
+        setSelectedIds(
+          loadedContacts
+            .filter((c) => c.enabled !== false && !c.lastMessagedAt)
+            .slice(0, 50)
+            .map((c) => c.id)
+        );
         setHasWhatsAppApi(Boolean(data.hasWhatsAppApi));
         setHasSmsApi(Boolean(data.hasSmsApi));
       }
@@ -93,7 +100,14 @@ export default function AdminBulkContactsPanel({
       .then((res) => res.json())
       .then((data) => {
         if (!active || !data.ok) return;
-        setContacts(data.contacts || []);
+        const loadedContacts: BulkContact[] = data.contacts || [];
+        setContacts(loadedContacts);
+        setSelectedIds(
+          loadedContacts
+            .filter((c) => c.enabled !== false && !c.lastMessagedAt)
+            .slice(0, 50)
+            .map((c) => c.id)
+        );
         setHasWhatsAppApi(Boolean(data.hasWhatsAppApi));
         setHasSmsApi(Boolean(data.hasSmsApi));
       })
@@ -156,6 +170,21 @@ export default function AdminBulkContactsPanel({
     } finally {
       setBusy(false);
     }
+  };
+
+  const unsentFiltered = useMemo(
+    () => filteredContacts.filter((c) => c.enabled !== false && !c.lastMessagedAt),
+    [filteredContacts]
+  );
+
+  const selectNextUnsent = (count: number) => {
+    const batch = unsentFiltered.slice(0, count).map((c) => c.id);
+    setSelectedIds(batch);
+    setStatusMsg(
+      batch.length > 0
+        ? `⏭️ Selected next ${batch.length} unsent contacts in systematic order (${unsentFiltered.length - batch.length} unsent remaining).`
+        : '✅ All enabled contacts in this list have already been messaged!'
+    );
   };
 
   const selectFirst100 = () => {
@@ -280,9 +309,24 @@ export default function AdminBulkContactsPanel({
       if (data.ok) {
         setSendResults(data.results || []);
         setStatusMsg(
-          `✅ Processed ${data.processed} contacts — WhatsApp API Sent: ${data.whatsappSentCount}, SMS Inbox API Sent: ${data.inboxSentCount}.`
+          `✅ Processed ${data.processed} contacts — WhatsApp API Sent: ${data.whatsappSentCount}, SMS Inbox API Sent: ${data.inboxSentCount}. Auto-selected next unsent batch!`
         );
-        await loadContacts();
+        const reloadRes = await fetch('/api/admin/bulk-contacts', {
+          headers: { 'x-admin-password': password },
+        });
+        const reloadData = await reloadRes.json().catch(() => null);
+        if (reloadData?.ok) {
+          const fresh: BulkContact[] = reloadData.contacts || [];
+          setContacts(fresh);
+          setSelectedIds(
+            fresh
+              .filter((c) => c.enabled !== false && !c.lastMessagedAt)
+              .slice(0, 50)
+              .map((c) => c.id)
+          );
+        } else {
+          await loadContacts();
+        }
       } else {
         setStatusMsg(`❌ ${data.error || 'Bulk send failed'}`);
       }
@@ -556,10 +600,24 @@ export default function AdminBulkContactsPanel({
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
+                  onClick={() => selectNextUnsent(50)}
+                  className="bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-black px-3 py-2 rounded-lg inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <CheckSquare className="w-3.5 h-3.5" /> ⏭️ Next 50 Unsent ({Math.min(50, unsentFiltered.length)})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => selectNextUnsent(100)}
+                  className="bg-purple-700 hover:bg-purple-800 text-white text-xs font-black px-3 py-2 rounded-lg inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <CheckSquare className="w-3.5 h-3.5" /> ⏭️ Next 100 Unsent ({Math.min(100, unsentFiltered.length)})
+                </button>
+                <button
+                  type="button"
                   onClick={selectFirst100}
                   className="bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold px-3 py-2 rounded-lg inline-flex items-center gap-1 cursor-pointer"
                 >
-                  <CheckSquare className="w-3.5 h-3.5" /> Select First 100 ({Math.min(100, filteredContacts.length)})
+                  <CheckSquare className="w-3.5 h-3.5" /> First 100 ({Math.min(100, filteredContacts.length)})
                 </button>
                 <button
                   type="button"
@@ -596,8 +654,10 @@ export default function AdminBulkContactsPanel({
               <table className="w-full text-xs">
                 <thead className="bg-slate-100 sticky top-0">
                   <tr>
+                    <th className="p-2 text-left">#</th>
                     <th className="p-2 text-left">Pick</th>
                     <th className="p-2 text-left">Receive Messages</th>
+                    <th className="p-2 text-left">Queue Status</th>
                     <th className="p-2 text-left">Customer Name</th>
                     <th className="p-2 text-left">Phone</th>
                     <th className="p-2 text-left">Tag / Label</th>
@@ -607,15 +667,16 @@ export default function AdminBulkContactsPanel({
                 <tbody>
                   {filteredContacts.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="p-4 text-center text-slate-500">
+                      <td colSpan={8} className="p-4 text-center text-slate-500">
                         No contacts uploaded yet. Upload your contact list above!
                       </td>
                     </tr>
                   ) : (
-                    filteredContacts.map((c) => {
+                    filteredContacts.map((c, idx) => {
                       const isOn = c.enabled !== false;
                       return (
                       <tr key={c.id} className={`border-t ${isOn ? 'hover:bg-slate-50' : 'bg-slate-100 opacity-60'}`}>
+                        <td className="p-2 font-mono text-slate-500">{idx + 1}</td>
                         <td className="p-2">
                           <input
                             type="checkbox"
@@ -636,6 +697,17 @@ export default function AdminBulkContactsPanel({
                           >
                             {isOn ? '🟢 ON' : '⚫ OFF'}
                           </button>
+                        </td>
+                        <td className="p-2">
+                          {c.lastMessagedAt ? (
+                            <span className="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold text-[10px]">
+                              ✅ Sent
+                            </span>
+                          ) : (
+                            <span className="bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full font-bold text-[10px]">
+                              ⏳ Next
+                            </span>
+                          )}
                         </td>
                         <td className="p-2 font-bold text-slate-900">{c.name}</td>
                         <td className="p-2 font-mono">{c.phoneLocal}</td>
@@ -688,15 +760,25 @@ export default function AdminBulkContactsPanel({
               onChange={(e) => setMessageText(e.target.value)}
               className="w-full border rounded-xl p-3 text-xs bg-white"
             />
-            <button
-              type="button"
-              onClick={handleBulkSend}
-              disabled={busy || selectedIds.length === 0}
-              className="bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white font-bold px-5 py-2.5 rounded-xl text-sm inline-flex items-center gap-2 cursor-pointer"
-            >
-              <Send className="w-4 h-4" />
-              <span>{busy ? 'Sending…' : `🚀 Send Bulk Message to ${selectedIds.length} Customers`}</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={handleBulkSend}
+                disabled={busy || selectedIds.length === 0}
+                className="bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white font-bold px-5 py-2.5 rounded-xl text-sm inline-flex items-center gap-2 cursor-pointer"
+              >
+                <Send className="w-4 h-4" />
+                <span>{busy ? 'Sending…' : `🚀 Send Bulk Message to ${selectedIds.length} Customers`}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => selectNextUnsent(50)}
+                className="bg-indigo-700 hover:bg-indigo-800 text-white font-bold px-4 py-2.5 rounded-xl text-xs inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <CheckSquare className="w-4 h-4" />
+                <span>⏭️ Select Next 50 Unsent ({unsentFiltered.length} left)</span>
+              </button>
+            </div>
           </div>
 
           {statusMsg && (

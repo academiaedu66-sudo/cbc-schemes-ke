@@ -12,6 +12,7 @@
  *   node --env-file=.env.local scripts/whatsapp-bulk-sender.mjs --server
  */
 
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -53,7 +54,11 @@ function getArgValue(flag, fallback = '') {
   return fallback;
 }
 
-async function fetchActiveContacts() {
+function hashMessage(text) {
+  return crypto.createHash('sha256').update(String(text || '').trim()).digest('hex').slice(0, 16);
+}
+
+async function fetchAllContacts() {
   if (!SUPABASE_URL || !SERVICE_KEY) {
     throw new Error('Missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY in .env.local');
   }
@@ -68,13 +73,21 @@ async function fetchActiveContacts() {
     throw new Error(`Failed to fetch contacts (${res.status}): ${await res.text()}`);
   }
   const list = await res.json();
-  const arr = Array.isArray(list) ? list : Array.isArray(list?.contacts) ? list.contacts : [];
-  return arr
-    .filter((c) => c && c.enabled !== false && c.active !== false && (c.phoneIntl || c.phoneLocal || c.phone))
-    .map((c) => ({
-      ...c,
-      phone: c.phoneIntl || c.phoneLocal || c.phone,
-    }));
+  return Array.isArray(list) ? list : Array.isArray(list?.contacts) ? list.contacts : [];
+}
+
+async function saveAllContacts(allContacts) {
+  const url = `${SUPABASE_URL}/storage/v1/object/${BUCKET}/${CONTACTS_KEY}`;
+  await fetch(url, {
+    method: 'POST',
+    headers: {
+      apikey: SERVICE_KEY,
+      Authorization: `Bearer ${SERVICE_KEY}`,
+      'Content-Type': 'application/json',
+      'x-upsert': 'true',
+    },
+    body: JSON.stringify(allContacts, null, 2),
+  });
 }
 
 async function connectWhatsApp() {
@@ -187,27 +200,47 @@ async function main() {
     const limit = Math.max(1, Number(getArgValue('--limit', '50')) || 50);
     const skip = Math.max(0, Number(getArgValue('--skip', '0')) || 0);
     const delayMs = Math.max(3000, Number(getArgValue('--delay', '8000')) || 8000);
-    const contacts = await fetchActiveContacts();
-    const batch = contacts.slice(skip, skip + limit);
-    console.log(`Found ${contacts.length} active contacts. Sending ${batch.length} (from #${skip + 1} to #${skip + batch.length}, delay ${delayMs}ms)...`);
+    const allContacts = await fetchAllContacts();
+    const unsentContacts = allContacts.filter((c) => {
+      if (!c || c.enabled === false || c.active === false) return false;
+      const phone = c.phoneIntl || c.phoneLocal || c.phone;
+      if (!phone) return false;
+      const name = String(c.name || 'Friend').trim() || 'Friend';
+      const msg = DEFAULT_MESSAGE.replace(/\{name\}/g, name);
+      const msgHash = hashMessage(msg);
+      if (Array.isArray(c.sentMessageHashes) && c.sentMessageHashes.includes(msgHash)) {
+        return false; // Decline exact duplicate message to same inbox
+      }
+      return !c.lastMessagedAt;
+    });
+    const batch = unsentContacts.slice(skip, skip + limit);
+    console.log(`Found ${unsentContacts.length} unsent active contacts. Sending ${batch.length} (from #${skip + 1} to #${skip + batch.length}, delay ${delayMs}ms)...`);
 
     let sent = 0;
     let failed = 0;
     for (const c of batch) {
       const name = String(c.name || 'Friend').trim() || 'Friend';
+      const phone = c.phoneIntl || c.phoneLocal || c.phone;
       const msg = DEFAULT_MESSAGE.replace(/\{name\}/g, name);
+      const msgHash = hashMessage(msg);
       try {
-        const sentTo = await sendTextWithRetry(stateRef, c.phone, msg);
+        const sentTo = await sendTextWithRetry(stateRef, phone, msg);
         sent++;
+        c.lastMessagedAt = new Date().toISOString();
+        c.sentMessageHashes = Array.from(new Set([...(c.sentMessageHashes || []), msgHash])).slice(-20);
         console.log(`[${sent + failed}/${batch.length}] ✅ Sent to ${name} (+${sentTo})`);
+        if (sent % 5 === 0) {
+          await saveAllContacts(allContacts);
+        }
       } catch (err) {
         failed++;
-        console.error(`[${sent + failed}/${batch.length}] ❌ Failed ${name} (${c.phone}): ${err.message}`);
+        console.error(`[${sent + failed}/${batch.length}] ❌ Failed ${name} (${phone}): ${err.message}`);
       }
       if (sent + failed < batch.length) {
         await new Promise((r) => setTimeout(r, delayMs));
       }
     }
+    await saveAllContacts(allContacts);
     console.log(`Done! Sent: ${sent}, Failed: ${failed}`);
     process.exit(0);
   }

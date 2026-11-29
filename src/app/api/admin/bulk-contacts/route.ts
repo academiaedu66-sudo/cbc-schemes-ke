@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import crypto from 'crypto';
 import { isAdminAuthorized } from '@/lib/admin-auth';
 import { supabaseAdmin } from '@/lib/supabase';
 import { normalizeKenyanPhone, toLocalKenyanFormat } from '@/lib/mpesa';
@@ -17,6 +18,7 @@ export interface BulkContactRecord {
   enabled?: boolean;
   addedAt: string;
   lastMessagedAt?: string;
+  sentMessageHashes?: string[];
 }
 
 export interface BulkMessagingConfig {
@@ -472,6 +474,24 @@ export async function POST(req: NextRequest) {
       await Promise.all(
         targets.map(async (c) => {
           const personalized = template.replace(/\{name\}/gi, c.name || 'Friend');
+          const msgHash = crypto.createHash('sha256').update(personalized.trim()).digest('hex').slice(0, 16);
+          const alreadySentExact =
+            Array.isArray(c.sentMessageHashes) && c.sentMessageHashes.includes(msgHash);
+
+          if (alreadySentExact) {
+            results.push({
+              id: c.id,
+              name: c.name,
+              phoneLocal: c.phoneLocal,
+              whatsappSent: false,
+              inboxSent: false,
+              whatsappUrl: `https://wa.me/${c.phoneIntl}?text=${encodeURIComponent(personalized)}`,
+              smsUrl: `sms:${c.phoneLocal}?body=${encodeURIComponent(personalized)}`,
+              note: '⛔ Declined: exact same message was already sent to this inbox.',
+            });
+            return;
+          }
+
           let waOk = false;
           let smsOk = false;
           const notes: string[] = [];
@@ -487,7 +507,10 @@ export async function POST(req: NextRequest) {
             notes.push(`Inbox: ${r.ok ? `Sent (${r.channel})` : r.error || r.channel}`);
           }
 
-          c.lastMessagedAt = nowIso;
+          if (waOk || smsOk) {
+            c.lastMessagedAt = nowIso;
+            c.sentMessageHashes = Array.from(new Set([...(c.sentMessageHashes || []), msgHash])).slice(-20);
+          }
           results.push({
             id: c.id,
             name: c.name,
