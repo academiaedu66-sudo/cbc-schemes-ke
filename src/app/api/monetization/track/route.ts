@@ -12,6 +12,7 @@ import {
   runAutomaticFacebookLinkAdSync,
   sendMetaConversionsEvent,
 } from '@/lib/facebook-monetization';
+import { listContestParticipants } from '@/lib/contest-store';
 
 const VALID_EVENTS = new Set<TrackEventType>([
   'view',
@@ -27,16 +28,26 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'Invalid admin password' }, { status: 401 });
   }
 
-  const [stats, config] = await Promise.all([
+  const [stats, config, allContestParticipants] = await Promise.all([
     getStoredMonetizationStats(),
     getStoredMonetizationConfig(),
+    listContestParticipants().catch(() => []),
   ]);
   const earnings = computeEstimatedEarnings(stats, config);
+  const confirmed = allContestParticipants.filter((p) => p.status === 'confirmed');
+  const contestProgress = {
+    nationalConfirmed: confirmed.filter((p) => (p.contest_type || 'national') === 'national').length,
+    primaryConfirmed: confirmed.filter((p) => p.contest_type === 'primary').length,
+    seniorConfirmed: confirmed.filter((p) => p.contest_type === 'senior').length,
+    weeklyConfirmed: confirmed.filter((p) => p.contest_type === 'weekly').length,
+    totalConfirmed: confirmed.length,
+  };
 
   return NextResponse.json({
     stats,
     earnings,
     ratesKes: config.ratesKes,
+    contestProgress,
   });
 }
 

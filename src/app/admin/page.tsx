@@ -22,6 +22,7 @@ import {
   Settings,
   Users,
   Zap,
+  BarChart3,
 } from 'lucide-react';
 import {
   ALL_GRADE_KEYS,
@@ -43,6 +44,7 @@ import OmnichannelSocialSeoPanel from '@/components/OmnichannelSocialSeoPanel';
 import CustomerSensorAdminBanner from '@/components/CustomerSensorAdminBanner';
 import AdminCustomersVaultPanel from '@/components/AdminCustomersVaultPanel';
 import AdminBulkContactsPanel from '@/components/AdminBulkContactsPanel';
+import AdminLiveTrafficMonetizationPanel from '@/components/AdminLiveTrafficMonetizationPanel';
 import AdminDonationsPanel from '@/components/AdminDonationsPanel';
 import AdminTuitionPanel from '@/components/AdminTuitionPanel';
 import AdminGamingPanel from '@/components/AdminGamingPanel';
@@ -542,6 +544,17 @@ export default function AdminDashboardPage() {
             <button
               type="button"
               onClick={() => {
+                window.dispatchEvent(new Event('open-live-traffic-monitor'));
+                document.getElementById('live-traffic-monitor')?.scrollIntoView({ behavior: 'smooth' });
+              }}
+              className="bg-indigo-500 hover:bg-indigo-400 text-white px-3.5 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 transition cursor-pointer"
+            >
+              <BarChart3 className="w-3.5 h-3.5" />
+              Live Traffic &amp; AdSense Monitor
+            </button>
+            <button
+              type="button"
+              onClick={() => {
                 window.dispatchEvent(new Event('open-bulk-contacts'));
                 document.getElementById('bulk-contacts-panel')?.scrollIntoView({ behavior: 'smooth' });
               }}
@@ -586,6 +599,9 @@ export default function AdminDashboardPage() {
       </header>
 
       <main className="max-w-6xl mx-auto px-4 py-8 space-y-8">
+        {/* LIVE DAILY VISITORS GRAPH, MONETIZATION & GOOGLE ADSENSE MONITOR */}
+        <AdminLiveTrafficMonetizationPanel password={password} />
+
         {/* BULK CONTACTS UPLOAD & MESSAGING (100+ NUMBERS: WHATSAPP & INBOX) */}
         <AdminBulkContactsPanel password={password} />
 

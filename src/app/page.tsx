@@ -235,7 +235,7 @@ export default function HomePage() {
           referrer: typeof window !== 'undefined' ? window.location.href : '',
           searchQuery: q,
         }),
-      }).catch(() => {});
+      }).catch(() => { });
     }, 1400);
     return () => clearTimeout(t);
   }, [searchQuery]);
@@ -496,7 +496,7 @@ export default function HomePage() {
       setSubmittedReceipt(data.receiptCode || parsedCode);
       setCheckoutMessage(
         data.message ||
-          `M-Pesa code ${parsedCode} submitted! Waiting for instant unlock...`
+        `M-Pesa code ${parsedCode} submitted! Waiting for instant unlock...`
       );
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Verification error';
@@ -541,7 +541,7 @@ export default function HomePage() {
         amountKes: res.price,
         stage: 'OPENED_CHECKOUT',
       }),
-    }).catch(() => {});
+    }).catch(() => { });
     setModalItem(res);
     setPhoneNumber('');
     setMpesaCode('');
@@ -797,198 +797,198 @@ export default function HomePage() {
           </div>
 
           {/* Symmetrical 4x4 Orderly Action Grid with Unique Glossy App-Style Emblem Logos (Exact Same Positions 1–16) */}
-          <div className="bg-slate-950/35 backdrop-blur-xs border border-white/15 rounded-2xl p-3 sm:p-3.5">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-              <button
-                type="button"
-                onClick={() =>
-                  setBookLaunch({
-                    bookType: 'GRADE_UP',
-                    gradeKey: selectedGrade !== 'All' ? selectedGrade : '7',
-                    subject: selectedSubject !== 'All' ? selectedSubject : undefined,
-                    tick: Date.now(),
-                  })
-                }
-                className="min-h-[48px] w-full bg-amber-400 hover:bg-amber-300 text-slate-950 border border-white/70 px-3 py-2 rounded-xl text-[11px] sm:text-xs font-black uppercase tracking-wide flex items-center gap-2.5 transition shadow-xs cursor-pointer text-left"
-              >
-                <ButtonEmblemBadge variant="book_1" />
-                <span className="truncate">1. CBC GRADE UP (KSh 500)</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() =>
-                  setBookLaunch({
-                    bookType: 'MADE_FAMILIAR',
-                    gradeKey: selectedGrade !== 'All' ? selectedGrade : '7',
-                    subject: selectedSubject !== 'All' ? selectedSubject : undefined,
-                    tick: Date.now(),
-                  })
-                }
-                className="min-h-[48px] w-full bg-sky-400 hover:bg-sky-300 text-slate-950 border border-white/70 px-3 py-2 rounded-xl text-[11px] sm:text-xs font-black uppercase tracking-wide flex items-center gap-2.5 transition shadow-xs cursor-pointer text-left"
-              >
-                <ButtonEmblemBadge variant="book_2" />
-                <span className="truncate">2. SUPER-LIGHT CBC COMPILATION (KSh 750)</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() =>
-                  setBookLaunch({
-                    bookType: 'COMPLETE_BUNDLE',
-                    gradeKey: selectedGrade !== 'All' ? selectedGrade : '7',
-                    subject: selectedSubject !== 'All' ? selectedSubject : undefined,
-                    tick: Date.now(),
-                  })
-                }
-                className="min-h-[48px] w-full bg-gradient-to-r from-amber-300 via-yellow-200 to-emerald-300 hover:from-amber-200 hover:to-emerald-200 text-slate-950 border border-amber-500 px-3 py-2 rounded-xl text-[11px] sm:text-xs font-black uppercase tracking-wide flex items-center gap-2.5 transition shadow-xs cursor-pointer text-left"
-              >
-                <ButtonEmblemBadge variant="book_3" />
-                <span className="truncate">3. SMART CBC ALL SUBJECTS (KSh 1,500)</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setKjseaModalTick((c) => c + 1)}
-                className="min-h-[48px] w-full bg-gradient-to-r from-rose-600 via-red-600 to-amber-500 hover:from-rose-500 hover:to-amber-400 text-white border border-amber-300 px-3 py-2 rounded-xl text-[11px] sm:text-xs font-black uppercase tracking-wide flex items-center gap-2.5 transition shadow-xs cursor-pointer text-left"
-              >
-                <ButtonEmblemBadge variant="kjsea_exam" />
-                <span className="truncate">NATIONAL KJSEA EXAMINATION (ALL GRADES)</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => jumpToCurriculumMaterials('All')}
-                className="min-h-[48px] w-full bg-white hover:bg-amber-50 text-emerald-950 border border-amber-300 px-3 py-2 rounded-xl text-[11px] sm:text-xs font-black uppercase tracking-wide flex items-center gap-2.5 transition shadow-xs cursor-pointer text-left"
-              >
-                <ButtonEmblemBadge variant="all_materials" />
-                <span className="truncate">ALL CURRICULUM MATERIALS</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setGeminiOpenTick((c) => c + 1)}
-                className="min-h-[48px] w-full bg-gradient-to-r from-indigo-500 to-purple-500 hover:from-indigo-400 hover:to-purple-400 text-white border border-amber-300/60 px-3 py-2 rounded-xl text-[11px] sm:text-xs font-black uppercase tracking-wide flex items-center gap-2.5 transition shadow-xs cursor-pointer text-left"
-              >
-                <ButtonEmblemBadge variant="gemini_ai" />
-                <span className="truncate">ASK GEMINI (Q&amp;A)</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setSideHustlesOpenTick((c) => c + 1)}
-                className="min-h-[48px] w-full bg-emerald-400 hover:bg-emerald-300 text-slate-950 border border-white/40 px-3 py-2 rounded-xl text-[11px] sm:text-xs font-black uppercase tracking-wide flex items-center gap-2.5 transition shadow-xs cursor-pointer text-left"
-              >
-                <ButtonEmblemBadge variant="side_hustles" />
-                <span className="truncate">HOLIDAY SIDE HUSTLES</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setTscOpenTick((c) => c + 1)}
-                className="min-h-[48px] w-full bg-sky-400 hover:bg-sky-300 text-slate-950 border border-white/40 px-3 py-2 rounded-xl text-[11px] sm:text-xs font-black uppercase tracking-wide flex items-center gap-2.5 transition shadow-xs cursor-pointer text-left"
-              >
-                <ButtonEmblemBadge variant="tsc_services" />
-                <span className="truncate">ALL TSC SERVICES</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  trackInteraction('tutor_peter_videos_header_click');
-                  setVideoModalItem(null);
-                  setIsVideosModalOpen(true);
-                }}
-                className="min-h-[48px] w-full bg-red-600 hover:bg-red-500 text-white border border-amber-300/60 px-3 py-2 rounded-xl text-[11px] sm:text-xs font-black uppercase tracking-wide flex items-center gap-2 transition shadow-xs cursor-pointer text-left"
-              >
-                <ButtonEmblemBadge variant="tutor_videos" />
-                <Lock className="w-3.5 h-3.5 text-amber-300 shrink-0" />
-                <span className="truncate">VIDEOS ($15)</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() =>
-                  setGameLaunch({
-                    subject: selectedSubject !== 'All' ? selectedSubject : 'Mathematics',
-                    gradeKey: selectedGrade !== 'All' ? selectedGrade : '7',
-                    tick: Date.now(),
-                  })
-                }
-                className="min-h-[48px] w-full bg-amber-400 hover:bg-amber-300 text-slate-950 border border-white/40 px-3 py-2 rounded-xl text-[11px] sm:text-xs font-black uppercase tracking-wide flex items-center gap-2.5 transition shadow-xs cursor-pointer text-left"
-              >
-                <ButtonEmblemBadge variant="gaming" />
-                <span className="truncate">GAMING (ALL SUBJECTS)</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setCounsellingOpenTick((c) => c + 1)}
-                className="min-h-[48px] w-full bg-gradient-to-r from-pink-400 to-amber-300 hover:from-pink-300 hover:to-amber-200 text-slate-950 border border-white/40 px-3 py-2 rounded-xl text-[11px] sm:text-xs font-black uppercase tracking-wide flex items-center gap-2.5 transition shadow-xs cursor-pointer text-left"
-              >
-                <ButtonEmblemBadge variant="counselling" />
-                <span className="truncate">GUIDANCE &amp; COUNSELLING</span>
-              </button>
-
-              <Link
-                href="/advertise"
-                className="min-h-[48px] w-full bg-amber-400 hover:bg-amber-300 text-slate-950 border border-white/40 px-3 py-2 rounded-xl text-[11px] sm:text-xs font-black uppercase tracking-wide flex items-center gap-2.5 transition shadow-xs text-left"
-              >
-                <ButtonEmblemBadge variant="advertise" />
-                <span className="truncate">ADVERTISE</span>
-              </Link>
-
-              <Link
-                href="/admin"
-                className="min-h-[48px] w-full bg-emerald-900/75 hover:bg-emerald-900 border border-emerald-500/60 text-emerald-100 px-3 py-2 rounded-xl text-[11px] sm:text-xs font-black uppercase tracking-wide flex items-center gap-2.5 transition shadow-xs text-left"
-              >
-                <ButtonEmblemBadge variant="admin_studio" />
-                <span className="truncate">ADMIN STUDIO</span>
-              </Link>
-
-              <button
-                type="button"
-                onClick={() => {
-                  if (typeof window !== 'undefined') {
-                    window.dispatchEvent(
-                      new CustomEvent('cbc-open-customer-auth', {
-                        detail: { mode: 'signup' },
-                      })
-                    );
+            <div className="bg-slate-950/35 backdrop-blur-xs border border-white/15 rounded-2xl p-3 sm:p-3.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setBookLaunch({
+                      bookType: 'GRADE_UP',
+                      gradeKey: selectedGrade !== 'All' ? selectedGrade : '7',
+                      subject: selectedSubject !== 'All' ? selectedSubject : undefined,
+                      tick: Date.now(),
+                    })
                   }
-                }}
-                className="min-h-[48px] w-full bg-gradient-to-r from-amber-300 to-emerald-300 hover:brightness-105 text-slate-950 border border-white/50 px-3 py-2 rounded-xl text-[11px] sm:text-xs font-black uppercase tracking-wide flex items-center gap-2.5 transition shadow-xs cursor-pointer text-left"
-              >
-                <ButtonEmblemBadge variant="member_auth" />
-                <span className="truncate">SIGN UP / LOGIN</span>
-              </button>
+                  className="min-h-[48px] w-full bg-amber-400 hover:bg-amber-300 text-slate-950 border border-white/70 px-3 py-2 rounded-xl text-[11px] sm:text-xs font-black uppercase tracking-wide flex items-center gap-2.5 transition shadow-xs cursor-pointer text-left"
+                >
+                  <ButtonEmblemBadge variant="book_1" />
+                  <span className="truncate">1. CBC GRADE UP (KSh 500)</span>
+                </button>
 
-              <a
-                href="https://www.facebook.com/profile.php?id=61591027359399&sk=reels_tab"
-                target="_blank"
-                rel="noreferrer"
-                onClick={() => trackInteraction('facebook_reels_header_click')}
-                className="min-h-[48px] w-full bg-[#1877F2] hover:bg-[#166FE5] text-white border border-white/30 px-3 py-2 rounded-xl text-[11px] sm:text-xs font-black uppercase tracking-wide transition flex items-center gap-2.5 shadow-xs text-left"
-              >
-                <ButtonEmblemBadge variant="facebook_reels" />
-                <span className="truncate">FACEBOOK &amp; REELS</span>
-              </a>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setBookLaunch({
+                      bookType: 'MADE_FAMILIAR',
+                      gradeKey: selectedGrade !== 'All' ? selectedGrade : '7',
+                      subject: selectedSubject !== 'All' ? selectedSubject : undefined,
+                      tick: Date.now(),
+                    })
+                  }
+                  className="min-h-[48px] w-full bg-sky-400 hover:bg-sky-300 text-slate-950 border border-white/70 px-3 py-2 rounded-xl text-[11px] sm:text-xs font-black uppercase tracking-wide flex items-center gap-2.5 transition shadow-xs cursor-pointer text-left"
+                >
+                  <ButtonEmblemBadge variant="book_2" />
+                  <span className="truncate">2. SUPER-LIGHT CBC COMPILATION (KSh 750)</span>
+                </button>
 
-              <a
-                href={`https://wa.me/${whatsappPhone}?text=${encodeURIComponent(
-                  'Hello, I need CBC curriculum materials'
-                )}`}
-                target="_blank"
-                rel="noreferrer"
-                onClick={() => trackInteraction('whatsapp_header_click')}
-                className="min-h-[48px] w-full bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-300/50 px-3 py-2 rounded-xl text-[11px] sm:text-xs font-black uppercase tracking-wide transition flex items-center gap-2.5 shadow-xs text-left"
-              >
-                <ButtonEmblemBadge variant="whatsapp_chat" />
-                <span className="truncate">WHATSAPP {whatsappLocalPhone}</span>
-              </a>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setBookLaunch({
+                      bookType: 'COMPLETE_BUNDLE',
+                      gradeKey: selectedGrade !== 'All' ? selectedGrade : '7',
+                      subject: selectedSubject !== 'All' ? selectedSubject : undefined,
+                      tick: Date.now(),
+                    })
+                  }
+                  className="min-h-[48px] w-full bg-gradient-to-r from-amber-300 via-yellow-200 to-emerald-300 hover:from-amber-200 hover:to-emerald-200 text-slate-950 border border-amber-500 px-3 py-2 rounded-xl text-[11px] sm:text-xs font-black uppercase tracking-wide flex items-center gap-2.5 transition shadow-xs cursor-pointer text-left"
+                >
+                  <ButtonEmblemBadge variant="book_3" />
+                  <span className="truncate">3. SMART CBC ALL SUBJECTS (KSh 1,500)</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setKjseaModalTick((c) => c + 1)}
+                  className="min-h-[48px] w-full bg-gradient-to-r from-rose-600 via-red-600 to-amber-500 hover:from-rose-500 hover:to-amber-400 text-white border border-amber-300 px-3 py-2 rounded-xl text-[11px] sm:text-xs font-black uppercase tracking-wide flex items-center gap-2.5 transition shadow-xs cursor-pointer text-left"
+                >
+                  <ButtonEmblemBadge variant="kjsea_exam" />
+                  <span className="truncate">NATIONAL KJSEA EXAMINATION (ALL GRADES)</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => jumpToCurriculumMaterials('All')}
+                  className="min-h-[48px] w-full bg-white hover:bg-amber-50 text-emerald-950 border border-amber-300 px-3 py-2 rounded-xl text-[11px] sm:text-xs font-black uppercase tracking-wide flex items-center gap-2.5 transition shadow-xs cursor-pointer text-left"
+                >
+                  <ButtonEmblemBadge variant="all_materials" />
+                  <span className="truncate">ALL CURRICULUM MATERIALS</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setGeminiOpenTick((c) => c + 1)}
+                  className="min-h-[48px] w-full bg-gradient-to-r from-indigo-500 to-purple-500 hover:from-indigo-400 hover:to-purple-400 text-white border border-amber-300/60 px-3 py-2 rounded-xl text-[11px] sm:text-xs font-black uppercase tracking-wide flex items-center gap-2.5 transition shadow-xs cursor-pointer text-left"
+                >
+                  <ButtonEmblemBadge variant="gemini_ai" />
+                  <span className="truncate">ASK GEMINI (Q&amp;A)</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setSideHustlesOpenTick((c) => c + 1)}
+                  className="min-h-[48px] w-full bg-emerald-400 hover:bg-emerald-300 text-slate-950 border border-white/40 px-3 py-2 rounded-xl text-[11px] sm:text-xs font-black uppercase tracking-wide flex items-center gap-2.5 transition shadow-xs cursor-pointer text-left"
+                >
+                  <ButtonEmblemBadge variant="side_hustles" />
+                  <span className="truncate">HOLIDAY SIDE HUSTLES</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setTscOpenTick((c) => c + 1)}
+                  className="min-h-[48px] w-full bg-sky-400 hover:bg-sky-300 text-slate-950 border border-white/40 px-3 py-2 rounded-xl text-[11px] sm:text-xs font-black uppercase tracking-wide flex items-center gap-2.5 transition shadow-xs cursor-pointer text-left"
+                >
+                  <ButtonEmblemBadge variant="tsc_services" />
+                  <span className="truncate">ALL TSC SERVICES</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    trackInteraction('tutor_peter_videos_header_click');
+                    setVideoModalItem(null);
+                    setIsVideosModalOpen(true);
+                  }}
+                  className="min-h-[48px] w-full bg-red-600 hover:bg-red-500 text-white border border-amber-300/60 px-3 py-2 rounded-xl text-[11px] sm:text-xs font-black uppercase tracking-wide flex items-center gap-2 transition shadow-xs cursor-pointer text-left"
+                >
+                  <ButtonEmblemBadge variant="tutor_videos" />
+                  <Lock className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                  <span className="truncate">VIDEOS ($15)</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    setGameLaunch({
+                      subject: selectedSubject !== 'All' ? selectedSubject : 'Mathematics',
+                      gradeKey: selectedGrade !== 'All' ? selectedGrade : '7',
+                      tick: Date.now(),
+                    })
+                  }
+                  className="min-h-[48px] w-full bg-amber-400 hover:bg-amber-300 text-slate-950 border border-white/40 px-3 py-2 rounded-xl text-[11px] sm:text-xs font-black uppercase tracking-wide flex items-center gap-2.5 transition shadow-xs cursor-pointer text-left"
+                >
+                  <ButtonEmblemBadge variant="gaming" />
+                  <span className="truncate">GAMING (ALL SUBJECTS)</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setCounsellingOpenTick((c) => c + 1)}
+                  className="min-h-[48px] w-full bg-gradient-to-r from-pink-400 to-amber-300 hover:from-pink-300 hover:to-amber-200 text-slate-950 border border-white/40 px-3 py-2 rounded-xl text-[11px] sm:text-xs font-black uppercase tracking-wide flex items-center gap-2.5 transition shadow-xs cursor-pointer text-left"
+                >
+                  <ButtonEmblemBadge variant="counselling" />
+                  <span className="truncate">GUIDANCE &amp; COUNSELLING</span>
+                </button>
+
+                <Link
+                  href="/advertise"
+                  className="min-h-[48px] w-full bg-amber-400 hover:bg-amber-300 text-slate-950 border border-white/40 px-3 py-2 rounded-xl text-[11px] sm:text-xs font-black uppercase tracking-wide flex items-center gap-2.5 transition shadow-xs text-left"
+                >
+                  <ButtonEmblemBadge variant="advertise" />
+                  <span className="truncate">ADVERTISE</span>
+                </Link>
+
+                <Link
+                  href="/admin"
+                  className="min-h-[48px] w-full bg-emerald-900/75 hover:bg-emerald-900 border border-emerald-500/60 text-emerald-100 px-3 py-2 rounded-xl text-[11px] sm:text-xs font-black uppercase tracking-wide flex items-center gap-2.5 transition shadow-xs text-left"
+                >
+                  <ButtonEmblemBadge variant="admin_studio" />
+                  <span className="truncate">ADMIN STUDIO</span>
+                </Link>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (typeof window !== 'undefined') {
+                      window.dispatchEvent(
+                        new CustomEvent('cbc-open-customer-auth', {
+                          detail: { mode: 'signup' },
+                        })
+                      );
+                    }
+                  }}
+                  className="min-h-[48px] w-full bg-gradient-to-r from-amber-300 to-emerald-300 hover:brightness-105 text-slate-950 border border-white/50 px-3 py-2 rounded-xl text-[11px] sm:text-xs font-black uppercase tracking-wide flex items-center gap-2.5 transition shadow-xs cursor-pointer text-left"
+                >
+                  <ButtonEmblemBadge variant="member_auth" />
+                  <span className="truncate">SIGN UP / LOGIN</span>
+                </button>
+
+                <a
+                  href="https://www.facebook.com/profile.php?id=61591027359399&sk=reels_tab"
+                  target="_blank"
+                  rel="noreferrer"
+                  onClick={() => trackInteraction('facebook_reels_header_click')}
+                  className="min-h-[48px] w-full bg-[#1877F2] hover:bg-[#166FE5] text-white border border-white/30 px-3 py-2 rounded-xl text-[11px] sm:text-xs font-black uppercase tracking-wide transition flex items-center gap-2.5 shadow-xs text-left"
+                >
+                  <ButtonEmblemBadge variant="facebook_reels" />
+                  <span className="truncate">FACEBOOK &amp; REELS</span>
+                </a>
+
+                <a
+                  href={`https://wa.me/${whatsappPhone}?text=${encodeURIComponent(
+                    'Hello, I need CBC curriculum materials'
+                  )}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  onClick={() => trackInteraction('whatsapp_header_click')}
+                  className="min-h-[48px] w-full bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-300/50 px-3 py-2 rounded-xl text-[11px] sm:text-xs font-black uppercase tracking-wide transition flex items-center gap-2.5 shadow-xs text-left"
+                >
+                  <ButtonEmblemBadge variant="whatsapp_chat" />
+                  <span className="truncate">WHATSAPP {whatsappLocalPhone}</span>
+                </a>
+              </div>
             </div>
           </div>
-        </div>
       </header>
 
       {/* Ask Gemini Detailed Homework & Q&A Hub (KSh 20 Bob Weekly Subscription) */}
@@ -1128,11 +1128,10 @@ export default function HomePage() {
               trackInteraction('grade_pill_select');
               setSelectedGrade('All');
             }}
-            className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition ${
-              selectedGrade === 'All'
+            className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition ${selectedGrade === 'All'
                 ? 'bg-emerald-700 text-white shadow-sm'
                 : 'bg-white border border-slate-200 text-slate-700 hover:border-emerald-400'
-            }`}
+              }`}
           >
             All Levels (PP1–G12)
           </button>
@@ -1144,11 +1143,10 @@ export default function HomePage() {
                 trackInteraction('grade_pill_select');
                 setSelectedGrade(g);
               }}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition ${
-                selectedGrade === g
+              className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition ${selectedGrade === g
                   ? 'bg-emerald-700 text-white shadow-sm'
                   : 'bg-white border border-slate-200 text-slate-700 hover:border-emerald-400'
-              }`}
+                }`}
             >
               {formatGradeLabel(g)}
             </button>
@@ -1298,11 +1296,10 @@ export default function HomePage() {
                 setSelectedCategory('All');
                 setExamSubFilter('ALL');
               }}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition ${
-                selectedCategory === 'All'
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition ${selectedCategory === 'All'
                   ? 'bg-slate-900 text-white shadow-sm'
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-              }`}
+                }`}
             >
               All Areas Grouped ({baseFilteredItems.length.toLocaleString()})
             </button>
@@ -1323,15 +1320,15 @@ export default function HomePage() {
                   style={
                     isSelected
                       ? {
-                          backgroundColor: area.color,
-                          borderColor: area.color,
-                          color: '#ffffff',
-                        }
+                        backgroundColor: area.color,
+                        borderColor: area.color,
+                        color: '#ffffff',
+                      }
                       : {
-                          backgroundColor: area.bg,
-                          borderColor: area.borderColor,
-                          color: area.color,
-                        }
+                        backgroundColor: area.bg,
+                        borderColor: area.borderColor,
+                        color: area.color,
+                      }
                   }
                 >
                   {area.shortTitle} ({items.length.toLocaleString()})
@@ -1350,7 +1347,7 @@ export default function HomePage() {
                 opt.key === 'JAMO_KJSEA'
                   ? selectedCategory === 'NATIONAL KJSEA EXAMINATION (ALL GRADES)'
                   : selectedCategory === 'Revision Papers & Exams' &&
-                    examSubFilter === opt.key;
+                  examSubFilter === opt.key;
               return (
                 <button
                   key={opt.key}
@@ -1379,11 +1376,10 @@ export default function HomePage() {
                       if (opt.key === 'KEYA') setSelectedGrade('3');
                     }
                   }}
-                  className={`px-3 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap border transition ${
-                    active
+                  className={`px-3 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap border transition ${active
                       ? 'bg-rose-600 border-rose-600 text-white shadow-xs'
                       : 'bg-rose-50/70 border-rose-200 text-rose-800 hover:bg-rose-100'
-                  }`}
+                    }`}
                 >
                   {opt.label}
                 </button>
@@ -1398,10 +1394,9 @@ export default function HomePage() {
             <h2 className="text-lg font-black tracking-tight text-slate-900 uppercase">
               {selectedCategory === 'All'
                 ? 'Curriculum Materials Grouped by Area'
-                : `${
-                    MATERIAL_AREAS.find((a) => a.filterCategory === selectedCategory)
-                      ?.title || selectedCategory
-                  }`}
+                : `${MATERIAL_AREAS.find((a) => a.filterCategory === selectedCategory)
+                  ?.title || selectedCategory
+                }`}
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
               {selectedCategory === 'All'
@@ -1416,21 +1411,21 @@ export default function HomePage() {
               selectedTerm !== 'All' ||
               examSubFilter !== 'ALL' ||
               searchQuery !== '') && (
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedGrade('All');
-                  setSelectedSubject('All');
-                  setSelectedCategory('All');
-                  setSelectedTerm('All');
-                  setExamSubFilter('ALL');
-                  setSearchQuery('');
-                }}
-                className="text-xs font-bold text-emerald-700 hover:underline"
-              >
-                Reset All Filters
-              </button>
-            )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedGrade('All');
+                    setSelectedSubject('All');
+                    setSelectedCategory('All');
+                    setSelectedTerm('All');
+                    setExamSubFilter('ALL');
+                    setSearchQuery('');
+                  }}
+                  className="text-xs font-bold text-emerald-700 hover:underline"
+                >
+                  Reset All Filters
+                </button>
+              )}
             <span className="text-xs font-bold text-slate-500">
               {filteredItems.length.toLocaleString()} matching materials
             </span>
@@ -1481,116 +1476,116 @@ export default function HomePage() {
 
                 return (
                   <React.Fragment key={area.id}>
-                  <section
-                    id={area.id}
-                    className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden"
-                  >
-                    {/* Area Group Header */}
-                    <div
-                      className="px-5 py-4 border-b flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                      style={{
-                        backgroundColor: area.bg,
-                        borderColor: area.borderColor,
-                      }}
+                    <section
+                      id={area.id}
+                      className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden"
                     >
-                      <div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h3
-                            className="text-base font-black uppercase tracking-wide"
-                            style={{ color: area.color }}
-                          >
-                            {area.title}
-                          </h3>
-                          <span
-                            className="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-white border"
-                            style={{
-                              color: area.color,
-                              borderColor: area.borderColor,
-                            }}
-                          >
-                            {items.length.toLocaleString()}{' '}
-                            {items.length === 1 ? 'Material' : 'Materials'}
-                          </span>
-                          <span className="text-[11px] font-bold text-slate-600 bg-white/80 px-2 py-0.5 rounded">
-                            {area.badgeText}
-                          </span>
-                        </div>
-                        <p className="text-xs text-slate-600 mt-1">
-                          {area.subtitle}
-                        </p>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => setSelectedCategory(area.filterCategory)}
-                        className="self-start sm:self-center px-3.5 py-2 rounded-xl text-xs font-bold bg-white border shadow-xs hover:shadow transition whitespace-nowrap"
+                      {/* Area Group Header */}
+                      <div
+                        className="px-5 py-4 border-b flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                         style={{
-                          color: area.color,
+                          backgroundColor: area.bg,
                           borderColor: area.borderColor,
                         }}
                       >
-                        Open All {items.length.toLocaleString()} {area.shortTitle} →
-                      </button>
-                    </div>
+                        <div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3
+                              className="text-base font-black uppercase tracking-wide"
+                              style={{ color: area.color }}
+                            >
+                              {area.title}
+                            </h3>
+                            <span
+                              className="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-white border"
+                              style={{
+                                color: area.color,
+                                borderColor: area.borderColor,
+                              }}
+                            >
+                              {items.length.toLocaleString()}{' '}
+                              {items.length === 1 ? 'Material' : 'Materials'}
+                            </span>
+                            <span className="text-[11px] font-bold text-slate-600 bg-white/80 px-2 py-0.5 rounded">
+                              {area.badgeText}
+                            </span>
+                          </div>
+                          <p className="text-xs text-slate-600 mt-1">
+                            {area.subtitle}
+                          </p>
+                        </div>
 
-                    {/* Grouped Cards Grid */}
-                    <div className="p-5">
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        {visibleSlice.map((item) => (
-                          <ResourceCard
-                            key={item.id}
-                            resource={item}
-                            onPreview={(res) => setPreviewItem(res)}
-                            onBuy={(res) => openCheckoutFor(res)}
-                            onWatchVideo={(res) => {
-                              setVideoModalItem(res);
-                              setIsVideosModalOpen(true);
-                            }}
-                            onPlayGame={(res) =>
-                              setGameLaunch({
-                                subject: res.subject || 'Mathematics',
-                                gradeKey: getResourceGradeKey(res),
-                                tick: Date.now(),
-                              })
-                            }
-                          />
-                        ))}
+                        <button
+                          type="button"
+                          onClick={() => setSelectedCategory(area.filterCategory)}
+                          className="self-start sm:self-center px-3.5 py-2 rounded-xl text-xs font-bold bg-white border shadow-xs hover:shadow transition whitespace-nowrap"
+                          style={{
+                            color: area.color,
+                            borderColor: area.borderColor,
+                          }}
+                        >
+                          Open All {items.length.toLocaleString()} {area.shortTitle} →
+                        </button>
                       </div>
 
-                      {remainingInArea > 0 && (
-                        <div className="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-center gap-3">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setExpandedAreaCounts((prev) => ({
-                                ...prev,
-                                [area.filterCategory]: currentLimit + 18,
-                              }))
-                            }
-                            className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-xs font-bold border bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-200 transition"
-                          >
-                            <ChevronDown className="w-4 h-4" />
-                            Show More {area.shortTitle} (
-                            {remainingInArea.toLocaleString()} more)
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setSelectedCategory(area.filterCategory)}
-                            className="px-4 py-2.5 rounded-xl text-xs font-bold transition hover:underline"
-                            style={{ color: area.color }}
-                          >
-                            View Dedicated {area.shortTitle} Page →
-                          </button>
+                      {/* Grouped Cards Grid */}
+                      <div className="p-5">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          {visibleSlice.map((item) => (
+                            <ResourceCard
+                              key={item.id}
+                              resource={item}
+                              onPreview={(res) => setPreviewItem(res)}
+                              onBuy={(res) => openCheckoutFor(res)}
+                              onWatchVideo={(res) => {
+                                setVideoModalItem(res);
+                                setIsVideosModalOpen(true);
+                              }}
+                              onPlayGame={(res) =>
+                                setGameLaunch({
+                                  subject: res.subject || 'Mathematics',
+                                  gradeKey: getResourceGradeKey(res),
+                                  tick: Date.now(),
+                                })
+                              }
+                            />
+                          ))}
                         </div>
-                      )}
-                    </div>
-                  </section>
-                  {areaIdx % 2 === 0 && (
-                    <AdSlot
-                      placement="infeed_grid"
-                      variantIndex={areaIdx}
-                    />
-                  )}
+
+                        {remainingInArea > 0 && (
+                          <div className="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-center gap-3">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setExpandedAreaCounts((prev) => ({
+                                  ...prev,
+                                  [area.filterCategory]: currentLimit + 18,
+                                }))
+                              }
+                              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-xs font-bold border bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-200 transition"
+                            >
+                              <ChevronDown className="w-4 h-4" />
+                              Show More {area.shortTitle} (
+                              {remainingInArea.toLocaleString()} more)
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setSelectedCategory(area.filterCategory)}
+                              className="px-4 py-2.5 rounded-xl text-xs font-bold transition hover:underline"
+                              style={{ color: area.color }}
+                            >
+                              View Dedicated {area.shortTitle} Page →
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </section>
+                    {areaIdx % 2 === 0 && (
+                      <AdSlot
+                        placement="infeed_grid"
+                        variantIndex={areaIdx}
+                      />
+                    )}
                   </React.Fragment>
                 );
               })}
@@ -1641,48 +1636,48 @@ export default function HomePage() {
             {/* Grade-Grouped Sections inside the Selected Area */}
             {singleAreaByGrade.map(([gradeKey, gradeItems], gIdx) => (
               <React.Fragment key={gradeKey}>
-              <section
-                className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4"
-              >
-                <div className="flex items-center justify-between pb-2.5 border-b border-slate-100">
-                  <div className="flex items-center gap-2">
-                    <span className="bg-emerald-700 text-white text-xs font-black px-2.5 py-1 rounded-lg">
-                      {formatGradeLabel(gradeKey)}
-                    </span>
-                    <span className="text-xs font-bold text-slate-600 uppercase tracking-wide">
-                      {getLevelForGrade(gradeKey)} • {selectedCategory}
+                <section
+                  className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4"
+                >
+                  <div className="flex items-center justify-between pb-2.5 border-b border-slate-100">
+                    <div className="flex items-center gap-2">
+                      <span className="bg-emerald-700 text-white text-xs font-black px-2.5 py-1 rounded-lg">
+                        {formatGradeLabel(gradeKey)}
+                      </span>
+                      <span className="text-xs font-bold text-slate-600 uppercase tracking-wide">
+                        {getLevelForGrade(gradeKey)} • {selectedCategory}
+                      </span>
+                    </div>
+                    <span className="text-xs font-semibold text-slate-400">
+                      {gradeItems.length}{' '}
+                      {gradeItems.length === 1 ? 'document' : 'documents'}
                     </span>
                   </div>
-                  <span className="text-xs font-semibold text-slate-400">
-                    {gradeItems.length}{' '}
-                    {gradeItems.length === 1 ? 'document' : 'documents'}
-                  </span>
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {gradeItems.map((item) => (
-                    <ResourceCard
-                      key={item.id}
-                      resource={item}
-                      onPreview={(res) => setPreviewItem(res)}
-                      onBuy={(res) => openCheckoutFor(res)}
-                      onWatchVideo={(res) => {
-                        setVideoModalItem(res);
-                        setIsVideosModalOpen(true);
-                      }}
-                      onPlayGame={(res) =>
-                        setGameLaunch({
-                          subject: res.subject || 'Mathematics',
-                          gradeKey: getResourceGradeKey(res),
-                          tick: Date.now(),
-                        })
-                      }
-                    />
-                  ))}
-                </div>
-              </section>
-              {gIdx % 2 === 1 && (
-                <AdSlot placement="infeed_grid" variantIndex={gIdx} />
-              )}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {gradeItems.map((item) => (
+                      <ResourceCard
+                        key={item.id}
+                        resource={item}
+                        onPreview={(res) => setPreviewItem(res)}
+                        onBuy={(res) => openCheckoutFor(res)}
+                        onWatchVideo={(res) => {
+                          setVideoModalItem(res);
+                          setIsVideosModalOpen(true);
+                        }}
+                        onPlayGame={(res) =>
+                          setGameLaunch({
+                            subject: res.subject || 'Mathematics',
+                            gradeKey: getResourceGradeKey(res),
+                            tick: Date.now(),
+                          })
+                        }
+                      />
+                    ))}
+                  </div>
+                </section>
+                {gIdx % 2 === 1 && (
+                  <AdSlot placement="infeed_grid" variantIndex={gIdx} />
+                )}
               </React.Fragment>
             ))}
 
@@ -1821,11 +1816,10 @@ export default function HomePage() {
                       setCheckoutTab('STK');
                       if (paymentStatus !== 'PENDING') setCheckoutMessage('');
                     }}
-                    className={`py-2 px-2 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1 cursor-pointer ${
-                      checkoutTab === 'STK'
+                    className={`py-2 px-2 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1 cursor-pointer ${checkoutTab === 'STK'
                         ? 'bg-white text-emerald-800 shadow-sm'
                         : 'text-slate-600 hover:text-slate-900'
-                    }`}
+                      }`}
                   >
                     <Smartphone className="w-3.5 h-3.5" />
                     1. M-Pesa STK Push
@@ -1837,11 +1831,10 @@ export default function HomePage() {
                       setPaymentStatus('IDLE');
                       setCheckoutMessage('');
                     }}
-                    className={`py-2 px-2 rounded-lg text-xs font-bold transition cursor-pointer ${
-                      checkoutTab === 'DIRECT'
+                    className={`py-2 px-2 rounded-lg text-xs font-bold transition cursor-pointer ${checkoutTab === 'DIRECT'
                         ? 'bg-white text-emerald-800 shadow-sm'
                         : 'text-slate-600 hover:text-slate-900'
-                    }`}
+                      }`}
                   >
                     2. Pochi la Biashara
                   </button>
@@ -1883,11 +1876,10 @@ export default function HomePage() {
 
                     {checkoutMessage && (
                       <div
-                        className={`text-xs text-center p-3 rounded-lg flex items-center justify-center gap-2 ${
-                          paymentStatus === 'FAILED'
+                        className={`text-xs text-center p-3 rounded-lg flex items-center justify-center gap-2 ${paymentStatus === 'FAILED'
                             ? 'bg-rose-50 text-rose-700 border border-rose-200'
                             : 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                        }`}
+                          }`}
                       >
                         {paymentStatus === 'PENDING' && (
                           <Loader2 className="w-4 h-4 animate-spin text-emerald-600 shrink-0" />
@@ -2022,11 +2014,10 @@ export default function HomePage() {
 
                     {checkoutMessage && (
                       <div
-                        className={`text-xs text-center p-3 rounded-lg flex items-center justify-center gap-2 ${
-                          paymentStatus === 'FAILED'
+                        className={`text-xs text-center p-3 rounded-lg flex items-center justify-center gap-2 ${paymentStatus === 'FAILED'
                             ? 'bg-rose-50 text-rose-700 border border-rose-200'
                             : 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                        }`}
+                          }`}
                       >
                         {paymentStatus === 'PENDING' && (
                           <Loader2 className="w-4 h-4 animate-spin text-emerald-600 shrink-0" />
