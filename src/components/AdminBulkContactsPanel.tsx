@@ -288,8 +288,12 @@ export default function AdminBulkContactsPanel({
   };
 
   const handleBulkSend = async () => {
-    if (selectedIds.length === 0) {
-      setStatusMsg('❌ Select at least 1 customer (or click "Select 100 Contacts").');
+    const idsToSend =
+      selectedIds.length > 0
+        ? selectedIds
+        : unsentFiltered.slice(0, batchSize).map((c) => c.id);
+    if (idsToSend.length === 0) {
+      setStatusMsg('✅ All enabled contacts have already been messaged!');
       return;
     }
     setBusy(true);
@@ -304,7 +308,7 @@ export default function AdminBulkContactsPanel({
         },
         body: JSON.stringify({
           action: 'send_bulk',
-          contactIds: selectedIds,
+          contactIds: idsToSend,
           channel,
           message: messageText,
         }),
@@ -778,7 +782,7 @@ export default function AdminBulkContactsPanel({
             <div className="flex flex-wrap items-center gap-2.5">
               <div className="inline-flex items-center gap-1 bg-white border rounded-xl px-2.5 py-1.5 text-xs">
                 <span className="font-bold text-slate-600">Batch:</span>
-                {[10, 25, 50].map((sz) => (
+                {[25, 50, 100].map((sz) => (
                   <button
                     key={sz}
                     type="button"
@@ -808,11 +812,15 @@ export default function AdminBulkContactsPanel({
               <button
                 type="button"
                 onClick={handleBulkSend}
-                disabled={busy || selectedIds.length === 0}
+                disabled={busy || (selectedIds.length === 0 && unsentFiltered.length === 0)}
                 className="bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white font-bold px-5 py-2.5 rounded-xl text-sm inline-flex items-center gap-2 cursor-pointer"
               >
                 <Send className="w-4 h-4" />
-                <span>{busy ? 'Sending…' : `🚀 Send Bulk Message to ${selectedIds.length} Customers`}</span>
+                <span>
+                  {busy
+                    ? 'Sending…'
+                    : `🚀 Send Bulk Message to ${selectedIds.length || Math.min(batchSize, unsentFiltered.length)} Customers`}
+                </span>
               </button>
             </div>
           </div>

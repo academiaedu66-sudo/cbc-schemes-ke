@@ -218,6 +218,12 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
 
     setBusyPreview(true);
     try {
+      try {
+        window.localStorage.setItem(
+          'cbc_lead_profile',
+          JSON.stringify({ fullName: fullName.trim(), email: email.trim(), phone: phone.trim() })
+        );
+      } catch { }
       const res = await fetch('/api/cv-generator', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

@@ -281,9 +281,35 @@ export function MonetizationProvider({ children }: { children: React.ReactNode }
         sendTrackBeacon({ eventType: 'view', placement: 'page' });
 
         let detectedQuery = '';
+        let visitorId = '';
+        let visitCount = 1;
+        let cachedName = '';
+        let cachedPhone = '';
+        let cachedEmail = '';
         try {
           const sp = new URLSearchParams(window.location.search);
           detectedQuery = sp.get('q') || sp.get('hub') || sp.get('area') || '';
+
+          const cookieMatch = document.cookie.match(/(?:^|;\s*)cbc_visitor_id=([^;]+)/);
+          visitorId =
+            (cookieMatch ? decodeURIComponent(cookieMatch[1]) : '') ||
+            window.localStorage.getItem('cbc_visitor_id') ||
+            `vis_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+          window.localStorage.setItem('cbc_visitor_id', visitorId);
+          document.cookie = `cbc_visitor_id=${encodeURIComponent(visitorId)}; path=/; max-age=31536000; SameSite=Lax`;
+
+          visitCount = Math.max(1, (Number(window.localStorage.getItem('cbc_visit_count')) || 0) + 1);
+          window.localStorage.setItem('cbc_visit_count', String(visitCount));
+
+          const cachedKeys = ['cbc_lead_profile', 'cbc_customer_account', 'cbc_homework_profile'];
+          for (const k of cachedKeys) {
+            const raw = window.localStorage.getItem(k);
+            if (!raw) continue;
+            const parsed = JSON.parse(raw);
+            if (!cachedName && (parsed?.fullName || parsed?.name)) cachedName = String(parsed.fullName || parsed.name).slice(0, 60);
+            if (!cachedPhone && (parsed?.phone || parsed?.phoneNumber)) cachedPhone = String(parsed.phone || parsed.phoneNumber).slice(0, 24);
+            if (!cachedEmail && parsed?.email) cachedEmail = String(parsed.email).slice(0, 80);
+          }
         } catch { }
 
         fetch('/api/seo/sensor', {
@@ -293,6 +319,11 @@ export function MonetizationProvider({ children }: { children: React.ReactNode }
             landingPath: window.location.pathname + window.location.search,
             referrer: typeof document !== 'undefined' ? document.referrer || '' : '',
             searchQuery: detectedQuery,
+            visitorId,
+            visitCount,
+            cachedName,
+            cachedPhone,
+            cachedEmail,
           }),
           keepalive: true,
         }).catch(() => { });

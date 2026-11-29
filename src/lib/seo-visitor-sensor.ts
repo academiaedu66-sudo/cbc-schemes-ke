@@ -13,6 +13,13 @@ export interface CustomerSensorEvent {
   searchQuery?: string;
   landingPath: string;
   deviceSummary: string;
+  visitorId?: string;
+  visitCount?: number;
+  locationLabel?: string;
+  cachedName?: string;
+  cachedPhone?: string;
+  cachedEmail?: string;
+  recoveryStatus?: string;
 }
 
 export interface SeoCustomerSensorLedger {

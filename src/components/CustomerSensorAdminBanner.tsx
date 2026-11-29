@@ -11,6 +11,13 @@ interface SensorCustomerItem {
   searchQuery?: string;
   landingPath: string;
   deviceSummary: string;
+  visitorId?: string;
+  visitCount?: number;
+  locationLabel?: string;
+  cachedName?: string;
+  cachedPhone?: string;
+  cachedEmail?: string;
+  recoveryStatus?: string;
 }
 
 const PROFESSOR_GREETING = 'New customer is here PROFESSOR';
@@ -197,7 +204,27 @@ export default function CustomerSensorAdminBanner({
               )}
               <p className="text-[10px] text-slate-400 truncate">
                 {c.landingPath} • {c.deviceSummary}
+                {c.locationLabel ? ` • 📍 ${c.locationLabel}` : ''}
+                {c.visitCount && c.visitCount > 1 ? ` • 🍪 Visit #${c.visitCount}` : ''}
               </p>
+              {(c.cachedName || c.cachedPhone || c.cachedEmail) && (
+                <div className="pt-1 flex flex-wrap items-center gap-2 text-[10px] text-emerald-300 font-bold">
+                  {c.cachedName && <span>👤 {c.cachedName}</span>}
+                  {c.cachedPhone && (
+                    <a
+                      href={`https://wa.me/${c.cachedPhone.replace(/\D/g, '').replace(/^0/, '254')}?text=${encodeURIComponent(
+                        `Hello ${c.cachedName || 'there'}! We noticed you checked ${c.keywordCluster} on cbcmaterials.shop — need help completing your order?`
+                      )}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="underline text-amber-300 hover:text-amber-200"
+                    >
+                      💬 Follow up {c.cachedPhone}
+                    </a>
+                  )}
+                  {c.cachedEmail && <span>✉️ {c.cachedEmail}</span>}
+                </div>
+              )}
             </div>
           ))}
         </div>

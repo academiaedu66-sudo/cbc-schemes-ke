@@ -67,6 +67,11 @@ export async function POST(req: NextRequest) {
       referrer?: string;
       searchQuery?: string;
       action?: string;
+      visitorId?: string;
+      visitCount?: number;
+      cachedName?: string;
+      cachedPhone?: string;
+      cachedEmail?: string;
     };
 
     if (body.action === 'force_daily_rank' && isAdminAuthorized(req)) {
@@ -111,6 +116,20 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    const city = decodeURIComponent(req.headers.get('x-vercel-ip-city') || '').trim();
+    const region = decodeURIComponent(req.headers.get('x-vercel-ip-country-region') || '').trim();
+    const country = (req.headers.get('x-vercel-ip-country') || '').trim();
+    const locationLabel = [city, region, country].filter(Boolean).join(', ') || undefined;
+
+    const visitorId =
+      String(body.visitorId || req.cookies.get('cbc_visitor_id')?.value || '').trim().slice(0, 40) || undefined;
+    const visitCount = Math.max(1, Number(body.visitCount) || 1);
+    const cachedName = String(body.cachedName || '').trim().slice(0, 60) || undefined;
+    const cachedPhone = String(body.cachedPhone || '').trim().slice(0, 24) || undefined;
+    const cachedEmail = String(body.cachedEmail || '').trim().slice(0, 80) || undefined;
+    const recoveryStatus =
+      cachedPhone || cachedEmail ? 'Lead Cached — Follow Up if Unpaid' : visitCount > 1 ? 'Returning Visitor' : undefined;
+
     ledger.recentCustomers.unshift({
       id: `cust_${nowMs}_${Math.random().toString(36).slice(2, 6)}`,
       timestamp: new Date(nowMs).toISOString(),
@@ -119,6 +138,13 @@ export async function POST(req: NextRequest) {
       searchQuery: cleanQuery || undefined,
       landingPath,
       deviceSummary,
+      visitorId,
+      visitCount,
+      locationLabel,
+      cachedName,
+      cachedPhone,
+      cachedEmail,
+      recoveryStatus,
     });
 
     await saveSeoCustomerSensorLedger(ledger);
