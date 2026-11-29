@@ -122,9 +122,64 @@ export function resolvePublicOrigin(req?: any): string {
   return process.env.NEXT_PUBLIC_PRODUCTION_URL ?? DEFAULT_PRODUCTION_ORIGIN;
 }
 
-/** Stub for sending a WhatsApp admin notification. */
+/** Sends a WhatsApp admin notification to the configured admin number (default 254728595160). */
 export async function sendWhatsAppAdminNotification(message: string): Promise<void> {
   console.log('[WhatsApp Admin] ', message);
+  const adminPhone = normalizeKenyanPhone(getWhatsAppPhone()) || '254728595160';
+  try {
+    let whapiToken = (process.env.WHAPI_API_TOKEN || '').replace(/^Bearer\s+/i, '').trim();
+    let metaToken = (process.env.WHATSAPP_CLOUD_ACCESS_TOKEN || '').replace(/^Bearer\s+/i, '').trim();
+    let metaPhoneId = (process.env.WHATSAPP_PHONE_NUMBER_ID || '').trim();
+    let webhookUrl = (process.env.WHATSAPP_AUTOREPLY_WEBHOOK_URL || '').trim();
+
+    try {
+      const { data } = await supabaseAdmin.storage
+        .from('cbc-materials')
+        .download('_system/bulk-messaging-config.json');
+      if (data) {
+        const cfg = JSON.parse(await data.text());
+        if (cfg?.whapiToken) whapiToken = String(cfg.whapiToken).replace(/^Bearer\s+/i, '').trim();
+        if (cfg?.metaAccessToken) metaToken = String(cfg.metaAccessToken).replace(/^Bearer\s+/i, '').trim();
+        if (cfg?.metaPhoneNumberId) metaPhoneId = String(cfg.metaPhoneNumberId).trim();
+        if (cfg?.whatsappWebhookUrl) webhookUrl = String(cfg.whatsappWebhookUrl).trim();
+      }
+    } catch {
+      // ignore storage read error, fall back to env vars
+    }
+
+    if (metaToken && metaPhoneId) {
+      const res = await fetch(`https://graph.facebook.com/v20.0/${metaPhoneId}/messages`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${metaToken}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          messaging_product: 'whatsapp',
+          to: adminPhone,
+          type: 'text',
+          text: { body: message },
+        }),
+      });
+      if (res.ok) return;
+    }
+
+    if (whapiToken) {
+      const res = await fetch('https://gate.whapi.cloud/messages/text', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${whapiToken}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ to: adminPhone, body: message }),
+      });
+      if (res.ok) return;
+    }
+
+    if (webhookUrl) {
+      await fetch(webhookUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ to: adminPhone, phone: adminPhone, message, text: message }),
+      });
+    }
+  } catch (err) {
+    console.error('[WhatsApp Admin Error]', err);
+  }
 }
 
 /** Convert an international Kenyan phone (2547XXXXXXXX) to local format (07XXXXXXXX). */
