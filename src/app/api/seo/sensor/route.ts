@@ -29,6 +29,14 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
+  if (searchParams.get('cron') === 'manual') {
+    const syncRes = await runDailyAutomatedSeoRankSync();
+    return NextResponse.json({
+      trigger: 'manual_admin_seo_rank',
+      ...syncRes,
+    });
+  }
+
   const ledger = await getSeoCustomerSensorLedger(true);
   return NextResponse.json({
     ok: true,

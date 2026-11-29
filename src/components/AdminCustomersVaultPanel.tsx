@@ -77,11 +77,16 @@ export default function AdminCustomersVaultPanel({
   }, [buildHeaders, password]);
 
   useEffect(() => {
-    void fetchCustomers();
+    const initialTimer = window.setTimeout(() => {
+      void fetchCustomers();
+    }, 0);
     const interval = setInterval(() => {
       void fetchCustomers();
     }, 15000);
-    return () => clearInterval(interval);
+    return () => {
+      window.clearTimeout(initialTimer);
+      clearInterval(interval);
+    };
   }, [fetchCustomers]);
 
   const filtered = useMemo(() => {
@@ -202,10 +207,12 @@ export default function AdminCustomersVaultPanel({
             type="button"
             onClick={async () => {
               try {
-                const res = await fetch('/api/seo/sensor?cron=manual');
+                const res = await fetch('/api/seo/sensor?cron=manual', {
+                  headers: { 'x-admin-password': password },
+                });
                 const data = await res.json();
                 alert(`SEO monitor invoked. Status: ${res.status}\n${JSON.stringify(data)}`);
-              } catch (e) {
+              } catch {
                 alert('Error invoking SEO monitor');
               }
             }}
