@@ -111,6 +111,8 @@ export default function LearnerTuitionPostSongGate() {
       path.startsWith('/monetization') ||
       path.startsWith('/contest') ||
       path.startsWith('/weekly-challenge') ||
+      path.startsWith('/primary-contest') ||
+      path.startsWith('/senior-contest') ||
       isSearchCrawlerBot()
     ) {
       setIsBlockedRoute(true);

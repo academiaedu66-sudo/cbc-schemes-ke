@@ -3,7 +3,21 @@
 
 import React, { useEffect, useState } from "react";
 
-const GRADES = ["ALL", "Grade 6", "Grade 7", "Grade 8", "Grade 9"];
+const GRADES = [
+  "ALL",
+  "Grade 1",
+  "Grade 2",
+  "Grade 3",
+  "Grade 4",
+  "Grade 5",
+  "Grade 6",
+  "Grade 7",
+  "Grade 8",
+  "Grade 9",
+  "Grade 10",
+  "Grade 11",
+  "Grade 12",
+];
 
 const SUBJECTS = [
   "ALL",
@@ -23,7 +37,7 @@ const SUBJECTS = [
  * Public leaderboard page – shows confirmed participants filtered by Grade & Subject.
  */
 export default function LeaderboardPage() {
-  const [contestType, setContestType] = useState<'national' | 'weekly'>('national');
+  const [contestType, setContestType] = useState<'national' | 'weekly' | 'primary' | 'senior'>('national');
   const [grade, setGrade] = useState("ALL");
   const [subject, setSubject] = useState("ALL");
   const [leaderboard, setLeaderboard] = useState<
@@ -47,8 +61,9 @@ export default function LeaderboardPage() {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    if (params.get("type") === "weekly") {
-      queueMicrotask(() => setContestType("weekly"));
+    const t = params.get("type");
+    if (t === "weekly" || t === "primary" || t === "senior") {
+      queueMicrotask(() => setContestType(t));
     }
   }, []);
 
@@ -78,15 +93,28 @@ export default function LeaderboardPage() {
     <div className="max-w-4xl mx-auto p-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
         <h1 className="text-3xl font-bold">
-          {contestType === "weekly" ? "Weekly Challenge" : "National Contest"} – Public Leaderboard
+          {contestType === "weekly"
+            ? "Weekly Challenge"
+            : contestType === "primary"
+              ? "Primary National Contest"
+              : contestType === "senior"
+                ? "Senior School National Contest"
+                : "National Contest"} – Public Leaderboard
         </h1>
         <div className="flex flex-wrap gap-2">
           <select
             value={contestType}
-            onChange={(e) => setContestType(e.target.value === "weekly" ? "weekly" : "national")}
+            onChange={(e) => {
+              const v = e.target.value;
+              setContestType(
+                v === "weekly" || v === "primary" || v === "senior" ? v : "national"
+              );
+            }}
             className="border rounded-lg px-3 py-2 text-sm bg-white"
           >
-            <option value="national">National Contest (KSh 500)</option>
+            <option value="national">Junior School Contest (KSh 500)</option>
+            <option value="primary">Primary National Contest (KSh 500)</option>
+            <option value="senior">Senior School Contest (KSh 500)</option>
             <option value="weekly">Weekly Challenge (KSh 50)</option>
           </select>
           <select

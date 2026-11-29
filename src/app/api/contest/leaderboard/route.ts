@@ -9,7 +9,9 @@ export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const subject = searchParams.get('subject');
   const grade = searchParams.get('grade');
-  const contestType: ContestType = searchParams.get('type') === 'weekly' ? 'weekly' : 'national';
+  const rawType = searchParams.get('type');
+  const contestType: ContestType =
+    rawType === 'weekly' || rawType === 'primary' || rawType === 'senior' ? rawType : 'national';
 
   const participants = await listContestParticipants(subject, grade, contestType);
   const leaderboard = participants

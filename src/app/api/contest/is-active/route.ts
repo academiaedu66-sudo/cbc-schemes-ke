@@ -5,7 +5,9 @@ import { getContestActiveFlag, listContestParticipants, type ContestType } from 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const subject = searchParams.get('subject');
-  const contestType: ContestType = searchParams.get('type') === 'weekly' ? 'weekly' : 'national';
+  const rawType = searchParams.get('type');
+  const contestType: ContestType =
+    rawType === 'weekly' || rawType === 'primary' || rawType === 'senior' ? rawType : 'national';
   const threshold = contestType === 'weekly' ? 500 : 1000;
 
   // Enforce the silent threshold (500 for Weekly Challenge, 1000 for National Contest)

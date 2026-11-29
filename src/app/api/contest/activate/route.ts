@@ -10,11 +10,20 @@ export async function POST(req: Request) {
   let contestType: ContestType = 'national';
   try {
     const body = await req.json();
-    if (body?.contestType === 'weekly') contestType = 'weekly';
+    if (body?.contestType === 'weekly' || body?.contestType === 'primary' || body?.contestType === 'senior') {
+      contestType = body.contestType;
+    }
   } catch {}
 
   const threshold = contestType === 'weekly' ? 500 : 1000;
-  const label = contestType === 'weekly' ? 'Weekly Test Challenge' : 'National Contest';
+  const label =
+    contestType === 'weekly'
+      ? 'Weekly Test Challenge'
+      : contestType === 'primary'
+        ? 'Primary National Contest'
+        : contestType === 'senior'
+          ? 'Senior School National Contest'
+          : 'National Contest';
 
   const participants = await listContestParticipants(null, null, contestType);
   const confirmedCount = participants.filter((p) => p.status === 'confirmed').length;

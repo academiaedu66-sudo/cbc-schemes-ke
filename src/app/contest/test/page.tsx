@@ -13,7 +13,7 @@ import Link from 'next/link';
  */
 export default function ContestTestPage() {
   const [participantId, setParticipantId] = useState<string>('');
-  const [contestType, setContestType] = useState<'national' | 'weekly'>('national');
+  const [contestType, setContestType] = useState<'national' | 'weekly' | 'primary' | 'senior'>('national');
   const [grade, setGrade] = useState<string>('Grade 7');
   const [subject, setSubject] = useState<string>('Mathematics');
   const [contestActive, setContestActive] = useState<boolean | null>(null);
@@ -22,10 +22,13 @@ export default function ContestTestPage() {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const typeParam = params.get('type') === 'weekly' ? 'weekly' : 'national';
+    const rawType = params.get('type');
+    const typeParam: 'national' | 'weekly' | 'primary' | 'senior' =
+      rawType === 'weekly' || rawType === 'primary' || rawType === 'senior' ? rawType : 'national';
     const pid =
       params.get('pid') ||
-      window.localStorage.getItem(typeParam === 'weekly' ? 'weekly_contest_participant_id' : 'contest_participant_id');
+      window.localStorage.getItem(`${typeParam}_contest_participant_id`) ||
+      window.localStorage.getItem('contest_participant_id');
     const urlGrade = params.get('grade');
     const urlSubject = params.get('subject');
 
@@ -103,10 +106,18 @@ export default function ContestTestPage() {
           Your <strong>{grade} {subject}</strong> National Contest test will open soon. Keep your phone and exercise book ready!
         </p>
         <Link
-          href={contestType === 'weekly' ? '/weekly-challenge' : '/contest'}
+          href={
+            contestType === 'weekly'
+              ? '/weekly-challenge'
+              : contestType === 'primary'
+                ? '/primary-contest'
+                : contestType === 'senior'
+                  ? '/senior-contest'
+                  : '/contest'
+          }
           className="inline-block bg-blue-700 text-white font-semibold px-5 py-2.5 rounded-lg"
         >
-          ← Back to {contestType === 'weekly' ? 'Weekly Challenge' : 'Contest'} Page
+          ← Back to Contest Page
         </Link>
       </div>
     );

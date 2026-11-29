@@ -32,6 +32,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.99,
     },
     {
+      url: `${SITE_URL}/primary-contest`,
+      lastModified: nowIso,
+      changeFrequency: 'hourly',
+      priority: 0.99,
+    },
+    {
+      url: `${SITE_URL}/senior-contest`,
+      lastModified: nowIso,
+      changeFrequency: 'hourly',
+      priority: 0.99,
+    },
+    {
       url: `${SITE_URL}/contest/leaderboard`,
       lastModified: nowIso,
       changeFrequency: 'hourly',

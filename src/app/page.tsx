@@ -803,6 +803,51 @@ export default function HomePage() {
             </div>
           </div>
 
+          {/* Visible Top PRIMARY & SENIOR SCHOOL NATIONAL CONTEST Buttons */}
+          <div className="mb-3 grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className="rounded-2xl border-2 border-sky-300 bg-gradient-to-r from-sky-900/70 via-blue-900/60 to-cyan-900/60 p-3 sm:p-4 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="space-y-1">
+                <span className="inline-flex items-center gap-1 rounded-full bg-sky-300 text-slate-950 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider">
+                  🎒 PRIMARY SCHOOL • GRADES 1–6 • 2 HOURS • 100 MARKS
+                </span>
+                <p className="text-xs text-white font-semibold leading-snug">
+                  <strong className="text-amber-300">1st:</strong> Laptop + KSh 20,000 + Uniform •{' '}
+                  <strong className="text-slate-100">2nd:</strong> KSh 10,000 + Uniform •{' '}
+                  <strong className="text-amber-200">3rd:</strong> KSh 5,000 + Uniform • Entry: KSh 500
+                </p>
+              </div>
+              <Link
+                href="/primary-contest"
+                onClick={() => trackInteraction('primary_contest_top_banner_click')}
+                className="min-h-[44px] bg-gradient-to-r from-sky-300 via-cyan-200 to-emerald-300 hover:brightness-105 text-slate-950 border-2 border-white px-4 py-2 rounded-xl text-xs sm:text-sm font-black uppercase tracking-wider inline-flex items-center justify-center gap-1.5 shadow-md transition shrink-0"
+              >
+                <Award className="w-4 h-4" />
+                <span>NATIONAL CONTEST — PRIMARY</span>
+              </Link>
+            </div>
+
+            <div className="rounded-2xl border-2 border-rose-300 bg-gradient-to-r from-rose-900/70 via-red-900/60 to-orange-900/60 p-3 sm:p-4 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="space-y-1">
+                <span className="inline-flex items-center gap-1 rounded-full bg-rose-300 text-slate-950 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider">
+                  🎓 SENIOR SCHOOL • GRADES 10–12 • 2 HOURS • 100 MARKS
+                </span>
+                <p className="text-xs text-white font-semibold leading-snug">
+                  <strong className="text-amber-300">1st:</strong> Laptop + KSh 20,000 + Uniform •{' '}
+                  <strong className="text-slate-100">2nd:</strong> KSh 10,000 + Uniform •{' '}
+                  <strong className="text-amber-200">3rd:</strong> KSh 5,000 + Uniform • Entry: KSh 500
+                </p>
+              </div>
+              <Link
+                href="/senior-contest"
+                onClick={() => trackInteraction('senior_contest_top_banner_click')}
+                className="min-h-[44px] bg-gradient-to-r from-rose-300 via-amber-200 to-yellow-300 hover:brightness-105 text-slate-950 border-2 border-white px-4 py-2 rounded-xl text-xs sm:text-sm font-black uppercase tracking-wider inline-flex items-center justify-center gap-1.5 shadow-md transition shrink-0"
+              >
+                <Award className="w-4 h-4" />
+                <span>NATIONAL CONTEST — SENIOR</span>
+              </Link>
+            </div>
+          </div>
+
           {/* Symmetrical 4x4 Orderly Action Grid with Unique Glossy App-Style Emblem Logos (Exact Same Positions 1–16) */}
           <div className="bg-slate-950/35 backdrop-blur-xs border border-white/15 rounded-2xl p-3 sm:p-3.5">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">

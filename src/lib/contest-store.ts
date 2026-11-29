@@ -8,7 +8,7 @@ const BUCKET_NAME = 'cbc-materials';
 const PARTICIPANTS_PATH = '_system/contest-participants.json';
 const CONFIG_PATH = '_system/contest-config.json';
 
-export type ContestType = 'national' | 'weekly';
+export type ContestType = 'national' | 'weekly' | 'primary' | 'senior';
 
 export interface ContestParticipant {
   id: string;
@@ -59,8 +59,15 @@ async function writeParticipantsToStorage(list: ContestParticipant[]): Promise<v
   });
 }
 
+function getConfigStoragePath(contestType: ContestType): string {
+  if (contestType === 'weekly') return '_system/weekly-contest-config.json';
+  if (contestType === 'primary') return '_system/primary-contest-config.json';
+  if (contestType === 'senior') return '_system/senior-contest-config.json';
+  return CONFIG_PATH;
+}
+
 async function readConfigFromStorage(contestType: ContestType = 'national'): Promise<ContestConfig> {
-  const path = contestType === 'weekly' ? '_system/weekly-contest-config.json' : CONFIG_PATH;
+  const path = getConfigStoragePath(contestType);
   try {
     const { data, error } = await supabaseAdmin.storage.from(BUCKET_NAME).download(path);
     if (error || !data) return { active: false };
@@ -71,7 +78,7 @@ async function readConfigFromStorage(contestType: ContestType = 'national'): Pro
 }
 
 async function writeConfigToStorage(cfg: ContestConfig, contestType: ContestType = 'national'): Promise<void> {
-  const path = contestType === 'weekly' ? '_system/weekly-contest-config.json' : CONFIG_PATH;
+  const path = getConfigStoragePath(contestType);
   const bytes = Buffer.from(JSON.stringify(cfg, null, 2), 'utf-8');
   await supabaseAdmin.storage.from(BUCKET_NAME).upload(path, bytes, {
     contentType: 'application/json',
@@ -204,8 +211,15 @@ export async function listContestParticipants(
   return list;
 }
 
+function getConfigRowId(contestType: ContestType): string {
+  if (contestType === 'weekly') return 'weekly_active';
+  if (contestType === 'primary') return 'primary_active';
+  if (contestType === 'senior') return 'senior_active';
+  return 'active';
+}
+
 export async function getContestActiveFlag(contestType: ContestType = 'national'): Promise<boolean> {
-  const configId = contestType === 'weekly' ? 'weekly_active' : 'active';
+  const configId = getConfigRowId(contestType);
   const { data, error } = await supabaseAdmin
     .from('contest_config')
     .select('active')
@@ -220,7 +234,7 @@ export async function getContestActiveFlag(contestType: ContestType = 'national'
 }
 
 export async function setContestActiveFlag(active: boolean, contestType: ContestType = 'national'): Promise<void> {
-  const configId = contestType === 'weekly' ? 'weekly_active' : 'active';
+  const configId = getConfigRowId(contestType);
   const { error } = await supabaseAdmin
     .from('contest_config')
     .upsert({ id: configId, active, updated_at: new Date().toISOString() }, { onConflict: 'id' });

@@ -416,7 +416,14 @@ export default function LuxuryWelcomeSong({
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const path = window.location.pathname || '';
-    if (path.startsWith('/admin') || path.startsWith('/mobile-admin') || path.startsWith('/contest') || path.startsWith('/weekly-challenge')) {
+    if (
+      path.startsWith('/admin') ||
+      path.startsWith('/mobile-admin') ||
+      path.startsWith('/contest') ||
+      path.startsWith('/weekly-challenge') ||
+      path.startsWith('/primary-contest') ||
+      path.startsWith('/senior-contest')
+    ) {
       setIsAdminRoute(true);
       return;
     }

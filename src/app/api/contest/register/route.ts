@@ -9,7 +9,25 @@ import {
 import { triggerAutomaticBackup } from '@/lib/security';
 import { v4 as uuidv4 } from 'uuid';
 
-const ALLOWED_GRADES = ['Grade 6', 'Grade 7', 'Grade 8', 'Grade 9'];
+const ALLOWED_GRADES = [
+  'Grade 1',
+  'Grade 2',
+  'Grade 3',
+  'Grade 4',
+  'Grade 5',
+  'Grade 6',
+  'Grade 7',
+  'Grade 8',
+  'Grade 9',
+  'Grade 10',
+  'Grade 11',
+  'Grade 12',
+];
+
+function parseContestType(raw: unknown): ContestType {
+  if (raw === 'weekly' || raw === 'primary' || raw === 'senior') return raw;
+  return 'national';
+}
 
 /**
  * Register a learner (Grade 6, 7, 8, or 9) for National Contest (KSh 500) or Weekly Challenge (KSh 50).
@@ -36,9 +54,16 @@ export async function POST(req: Request) {
         { status: 400 }
       );
     }
-    const type: ContestType = contestType === 'weekly' ? 'weekly' : 'national';
+    const type: ContestType = parseContestType(contestType);
     const feeKes = type === 'weekly' ? 50 : 500;
-    const label = type === 'weekly' ? 'Weekly Test Challenge' : 'National Contest';
+    const label =
+      type === 'weekly'
+        ? 'Weekly Test Challenge'
+        : type === 'primary'
+          ? 'Primary National Contest'
+          : type === 'senior'
+            ? 'Senior School National Contest'
+            : 'National Contest';
 
     const chosenGrade = ALLOWED_GRADES.includes(String(grade).trim())
       ? String(grade).trim()

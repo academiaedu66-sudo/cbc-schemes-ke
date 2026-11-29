@@ -5,9 +5,11 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import ContestAnthemPlayer from '@/components/ContestAnthemPlayer';
 
-const CONTEST_GRADES = ['Grade 6', 'Grade 7', 'Grade 8', 'Grade 9'] as const;
+const JUNIOR_GRADES = ['Grade 6', 'Grade 7', 'Grade 8', 'Grade 9'] as const;
+const PRIMARY_GRADES = ['Grade 1', 'Grade 2', 'Grade 3', 'Grade 4', 'Grade 5', 'Grade 6'] as const;
+const SENIOR_GRADES = ['Grade 10', 'Grade 11', 'Grade 12'] as const;
 
-const CONTEST_SUBJECTS = [
+const JUNIOR_SUBJECTS = [
   { name: 'Mathematics', icon: '📐' },
   { name: 'English', icon: '📖' },
   { name: 'Kiswahili', icon: '🗣️' },
@@ -20,18 +22,74 @@ const CONTEST_SUBJECTS = [
   { name: 'IRE', icon: '☪️' },
 ];
 
-export default function ContestPageClient({ mode }: { mode: 'national' | 'weekly' }) {
+const PRIMARY_SUBJECTS = [
+  { name: 'Mathematics', icon: '📐' },
+  { name: 'English', icon: '📖' },
+  { name: 'Kiswahili', icon: '🗣️' },
+  { name: 'Science & Technology', icon: '🔬' },
+  { name: 'Social Studies', icon: '🌍' },
+  { name: 'Agriculture & Nutrition', icon: '🌱' },
+  { name: 'Creative Arts', icon: '🎨' },
+  { name: 'CRE', icon: '✝️' },
+  { name: 'IRE', icon: '☪️' },
+];
+
+const SENIOR_SUBJECTS = [
+  { name: 'Core Mathematics', icon: '📐' },
+  { name: 'English', icon: '📖' },
+  { name: 'Kiswahili', icon: '🗣️' },
+  { name: 'Biology', icon: '🧬' },
+  { name: 'Chemistry', icon: '⚗️' },
+  { name: 'Physics', icon: '⚡' },
+  { name: 'History & Citizenship', icon: '🏛️' },
+  { name: 'Geography', icon: '🌍' },
+  { name: 'Business Studies', icon: '💼' },
+  { name: 'Computer Science', icon: '💻' },
+  { name: 'Agriculture', icon: '🌱' },
+  { name: 'CRE', icon: '✝️' },
+  { name: 'IRE', icon: '☪️' },
+];
+
+export default function ContestPageClient({
+  mode,
+}: {
+  mode: 'national' | 'weekly' | 'primary' | 'senior';
+}) {
   const router = useRouter();
   const isWeekly = mode === 'weekly';
+  const isPrimary = mode === 'primary';
+  const isSenior = mode === 'senior';
+
+  const CONTEST_GRADES = isPrimary
+    ? PRIMARY_GRADES
+    : isSenior
+      ? SENIOR_GRADES
+      : JUNIOR_GRADES;
+  const CONTEST_SUBJECTS = isPrimary
+    ? PRIMARY_SUBJECTS
+    : isSenior
+      ? SENIOR_SUBJECTS
+      : JUNIOR_SUBJECTS;
+
   const feeKes = isWeekly ? 50 : 500;
   const pageTitle = isWeekly
     ? 'WEEKLY TEST CHALLENGE – FRIDAY NIGHT'
-    : 'NATIONAL CONTEST – GRADES 6, 7, 8 & 9';
-  const pagePath = isWeekly ? '/weekly-challenge' : '/contest';
-  const storagePidKey = isWeekly ? 'weekly_contest_participant_id' : 'contest_participant_id';
+    : isPrimary
+      ? 'NATIONAL CONTEST – PRIMARY SCHOOL (GRADES 1–6)'
+      : isSenior
+        ? 'NATIONAL CONTEST – SENIOR SCHOOL (GRADES 10–12)'
+        : 'NATIONAL CONTEST – GRADES 6, 7, 8 & 9';
+  const pagePath = isWeekly
+    ? '/weekly-challenge'
+    : isPrimary
+      ? '/primary-contest'
+      : isSenior
+        ? '/senior-contest'
+        : '/contest';
+  const storagePidKey = `${mode}_contest_participant_id`;
 
-  const [selectedGrade, setSelectedGrade] = useState<string>('Grade 7');
-  const [selectedSubject, setSelectedSubject] = useState<string>('Mathematics');
+  const [selectedGrade, setSelectedGrade] = useState<string>(CONTEST_GRADES[0]);
+  const [selectedSubject, setSelectedSubject] = useState<string>(CONTEST_SUBJECTS[0].name);
   const [form, setForm] = useState({ name: '', school: '', phone: '' });
   const [message, setMessage] = useState('');
   const [participantId, setParticipantId] = useState('');
@@ -84,7 +142,7 @@ export default function ContestPageClient({ mode }: { mode: 'national' | 'weekly
       if (subj && CONTEST_SUBJECTS.some((s) => s.name === subj)) {
         setSelectedSubject(subj);
       }
-      if (grd && CONTEST_GRADES.includes(grd as (typeof CONTEST_GRADES)[number])) {
+      if (grd && (CONTEST_GRADES as readonly string[]).includes(grd)) {
         setSelectedGrade(grd);
       }
       if (savedPid) {
@@ -220,7 +278,11 @@ export default function ContestPageClient({ mode }: { mode: 'national' | 'weekly
         <p className="text-blue-200 mb-4 text-sm">
           {isWeekly
             ? 'Held Every Friday at Night · Grades 6, 7, 8 & 9 · All Subjects · KSh 50 per Test · 100 Marks · 2 Hours'
-            : 'All Subjects (Grade 6, 7, 8 & 9 Levels) · KSh 500 per Subject Test · 100 Marks · 2 Hours'}
+            : isPrimary
+              ? 'Primary School (Grades 1–6 Levels) · All Subjects · KSh 500 per Subject Test · 100 Marks · 2 Hours'
+              : isSenior
+                ? 'Senior School (Grades 10–12 Levels) · All Subjects · KSh 500 per Subject Test · 100 Marks · 2 Hours'
+                : 'All Subjects (Grade 6, 7, 8 & 9 Levels) · KSh 500 per Subject Test · 100 Marks · 2 Hours'}
         </p>
 
         {/* Rewards */}
@@ -283,7 +345,7 @@ export default function ContestPageClient({ mode }: { mode: 'national' | 'weekly
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
             <h2 className="text-lg font-bold">🎓 Step 1: Select Your Grade Level</h2>
             <span className="inline-block bg-blue-100 text-blue-800 text-xs font-bold px-3 py-1 rounded-full">
-              Grades 6, 7, 8 &amp; 9 Supported
+              {CONTEST_GRADES[0]} – {CONTEST_GRADES[CONTEST_GRADES.length - 1]} Supported
             </span>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -351,7 +413,7 @@ export default function ContestPageClient({ mode }: { mode: 'national' | 'weekly
           {isWeekly && (
             <li>Held <strong>every Friday at night</strong>. Number 1 wins a <strong>KSh 1,500 Shopping Voucher</strong>!</li>
           )}
-          <li>Select your <strong>Grade (6, 7, 8, or 9)</strong> and subject test above and pay <strong>KSh {feeKes}</strong> via M-Pesa STK Push to be placed into the right test.</li>
+          <li>Select your <strong>Grade ({CONTEST_GRADES.join(', ')})</strong> and subject test above and pay <strong>KSh {feeKes}</strong> via M-Pesa STK Push to be placed into the right test.</li>
           <li>Immediately after payment, you will be notified that the test is almost here and will open soon.</li>
           <li>The test is timed at <strong>2 hours</strong> and is worth <strong>100 marks</strong>.</li>
           <li>For structured questions, write your answers clearly in your exercise book, take clear photos, and upload them for auto-marking.</li>
