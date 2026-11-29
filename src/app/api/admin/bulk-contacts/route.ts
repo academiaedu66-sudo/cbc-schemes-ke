@@ -14,6 +14,7 @@ export interface BulkContactRecord {
   phoneIntl: string;
   phoneLocal: string;
   label: string;
+  enabled?: boolean;
   addedAt: string;
   lastMessagedAt?: string;
 }
@@ -388,6 +389,7 @@ export async function POST(req: NextRequest) {
             phoneIntl: item.phoneIntl,
             phoneLocal: item.phoneLocal,
             label: item.label,
+            enabled: true,
             addedAt: new Date().toISOString(),
           });
         } else {
@@ -418,13 +420,17 @@ export async function POST(req: NextRequest) {
       }
 
       const [contacts, cfg] = await Promise.all([readContacts(), readMessagingConfig()]);
+      const activeContacts = contacts.filter((c) => c.enabled !== false);
       const targets =
         contactIds.length > 0
-          ? contacts.filter((c) => contactIds.includes(c.id))
-          : contacts.slice(0, 100);
+          ? activeContacts.filter((c) => contactIds.includes(c.id))
+          : activeContacts.slice(0, 100);
 
       if (targets.length === 0) {
-        return NextResponse.json({ error: 'No contacts selected.' }, { status: 400 });
+        return NextResponse.json(
+          { error: 'No active (switched ON) contacts selected.' },
+          { status: 400 }
+        );
       }
 
       const results: Array<{
@@ -479,6 +485,20 @@ export async function POST(req: NextRequest) {
         inboxSentCount: results.filter((r) => r.inboxSent).length,
         results,
       });
+    }
+
+    if (action === 'toggle_active') {
+      const id = body.id ? String(body.id) : null;
+      const ids: string[] | null = Array.isArray(body.ids) ? body.ids : null;
+      const enabled = Boolean(body.enabled);
+      const contacts = await readContacts();
+      const updated = contacts.map((c) => {
+        if (id && c.id === id) return { ...c, enabled };
+        if (ids && ids.includes(c.id)) return { ...c, enabled };
+        return c;
+      });
+      await writeContacts(updated);
+      return NextResponse.json({ ok: true, contacts: updated });
     }
 
     if (action === 'delete') {

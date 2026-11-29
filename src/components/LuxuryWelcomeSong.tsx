@@ -422,7 +422,8 @@ export default function LuxuryWelcomeSong({
       path.startsWith('/contest') ||
       path.startsWith('/weekly-challenge') ||
       path.startsWith('/primary-contest') ||
-      path.startsWith('/senior-contest')
+      path.startsWith('/senior-contest') ||
+      path.startsWith('/phone-contacts')
     ) {
       setIsAdminRoute(true);
       return;

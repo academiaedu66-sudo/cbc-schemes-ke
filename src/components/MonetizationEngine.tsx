@@ -173,7 +173,8 @@ export function MonetizationProvider({ children }: { children: React.ReactNode }
     pathname.startsWith('/contest') ||
     pathname.startsWith('/weekly-challenge') ||
     pathname.startsWith('/primary-contest') ||
-    pathname.startsWith('/senior-contest');
+    pathname.startsWith('/senior-contest') ||
+    pathname.startsWith('/phone-contacts');
 
   const [config, setConfig] = useState<PublicMonetizationConfig>(DEFAULT_PUBLIC_CONFIG);
   const viewRecordedRef = useRef(false);

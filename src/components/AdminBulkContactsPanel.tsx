@@ -9,6 +9,7 @@ interface BulkContact {
   phoneIntl: string;
   phoneLocal: string;
   label: string;
+  enabled?: boolean;
   addedAt: string;
   lastMessagedAt?: string;
 }
@@ -27,8 +28,15 @@ interface BulkSendResult {
 const DEFAULT_BULK_AD =
   'Hello {name}! 🏆 NATIONAL CONTEST (Grades 6, 7, 8 & 9) is on cbcmaterials.shop! Win a Brand New Laptop, KSh 20,000 School Fee & School Uniform. Register for any subject (KSh 500): https://www.cbcmaterials.shop/contest';
 
-export default function AdminBulkContactsPanel({ password }: { password: string }) {
-  const [isOpen, setIsOpen] = useState(false);
+export default function AdminBulkContactsPanel({
+  password,
+  defaultOpen = false,
+}: {
+  password: string;
+  defaultOpen?: boolean;
+}) {
+  const [isOpen, setIsOpen] = useState(defaultOpen);
+  const [copiedPhoneLink, setCopiedPhoneLink] = useState(false);
   const [contacts, setContacts] = useState<BulkContact[]>([]);
   const [hasWhatsAppApi, setHasWhatsAppApi] = useState(false);
   const [hasSmsApi, setHasSmsApi] = useState(false);
@@ -150,11 +158,95 @@ export default function AdminBulkContactsPanel({ password }: { password: string 
   };
 
   const selectFirst100 = () => {
-    setSelectedIds(filteredContacts.slice(0, 100).map((c) => c.id));
+    setSelectedIds(
+      filteredContacts.filter((c) => c.enabled !== false).slice(0, 100).map((c) => c.id)
+    );
   };
 
   const selectAllFiltered = () => {
-    setSelectedIds(filteredContacts.map((c) => c.id));
+    setSelectedIds(filteredContacts.filter((c) => c.enabled !== false).map((c) => c.id));
+  };
+
+  const toggleContactEnabled = async (id: string, nextEnabled: boolean) => {
+    setContacts((prev) => prev.map((c) => (c.id === id ? { ...c, enabled: nextEnabled } : c)));
+    if (!nextEnabled) {
+      setSelectedIds((prev) => prev.filter((x) => x !== id));
+    }
+    try {
+      await fetch('/api/admin/bulk-contacts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-admin-password': password },
+        body: JSON.stringify({ action: 'toggle_active', id, enabled: nextEnabled }),
+      });
+    } catch {}
+  };
+
+  const toggleAllFilteredEnabled = async (nextEnabled: boolean) => {
+    const ids = filteredContacts.map((c) => c.id);
+    if (ids.length === 0) return;
+    setContacts((prev) =>
+      prev.map((c) => (ids.includes(c.id) ? { ...c, enabled: nextEnabled } : c))
+    );
+    if (!nextEnabled) {
+      setSelectedIds((prev) => prev.filter((x) => !ids.includes(x)));
+    }
+    try {
+      await fetch('/api/admin/bulk-contacts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-admin-password': password },
+        body: JSON.stringify({ action: 'toggle_active', ids, enabled: nextEnabled }),
+      });
+    } catch {}
+  };
+
+  const pickFromPhoneContacts = async () => {
+    const nav = navigator as Navigator & {
+      contacts?: {
+        select: (
+          props: string[],
+          opts?: { multiple?: boolean }
+        ) => Promise<Array<{ name?: string[]; tel?: string[] }>>;
+      };
+    };
+    if (!nav.contacts?.select) {
+      setStatusMsg(
+        '📱 Direct Contact Picker is supported on Android Chrome. On iPhone/PC, export your contacts as .vcf and click "Choose Contact File (.vcf, .csv, .txt)" below!'
+      );
+      return;
+    }
+    try {
+      const picked = await nav.contacts.select(['name', 'tel'], { multiple: true });
+      if (!picked || picked.length === 0) return;
+      const lines: string[] = [];
+      for (const entry of picked) {
+        const cname = (entry.name?.[0] || 'Customer').replace(/,/g, ' ').trim();
+        for (const t of entry.tel || []) {
+          lines.push(`${cname}, ${t}, ${labelInput || 'Phone Contact'}`);
+        }
+      }
+      if (lines.length === 0) return;
+      setBusy(true);
+      const res = await fetch('/api/admin/bulk-contacts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-admin-password': password },
+        body: JSON.stringify({
+          action: 'import',
+          rawText: lines.join('\n'),
+          label: labelInput || 'Phone Contact',
+        }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        setContacts(data.contacts || []);
+        setStatusMsg(`✅ Uploaded ${data.addedCount} contacts from your phone (Total: ${data.totalCount}).`);
+      } else {
+        setStatusMsg(`❌ ${data.error || 'Import failed'}`);
+      }
+    } catch {
+      setStatusMsg('Cancelled or unable to read phone contacts.');
+    } finally {
+      setBusy(false);
+    }
   };
 
   const toggleId = (id: string) => {
@@ -287,6 +379,24 @@ export default function AdminBulkContactsPanel({ password }: { password: string 
             >
               {showApiSetup ? 'Close API Setup' : '⚙️ Connect WhatsApp & SMS APIs'}
             </button>
+            <button
+              type="button"
+              onClick={() => {
+                const url = 'https://www.cbcmaterials.shop/phone-contacts';
+                navigator.clipboard?.writeText(url);
+                setCopiedPhoneLink(true);
+                setTimeout(() => setCopiedPhoneLink(false), 3000);
+              }}
+              className="bg-blue-700 hover:bg-blue-800 text-white px-3 py-1 rounded-full font-bold cursor-pointer"
+            >
+              {copiedPhoneLink ? '✅ Phone Upload Link Copied!' : '📱 Copy Phone Upload Link'}
+            </button>
+            <a
+              href="/phone-contacts"
+              className="bg-emerald-700 hover:bg-emerald-800 text-white px-3 py-1 rounded-full font-bold"
+            >
+              Open Phone Page →
+            </a>
           </div>
 
           {showApiSetup && (
@@ -371,7 +481,27 @@ export default function AdminBulkContactsPanel({ password }: { password: string 
 
           {/* Step 1: Upload / Paste Contacts */}
           <div className="bg-slate-50 border rounded-xl p-4 space-y-3">
-            <h3 className="font-bold text-sm text-slate-900">1. Upload Contact List (.vcf, .csv, .txt) or Paste 100+ Numbers</h3>
+            <h3 className="font-bold text-sm text-slate-900">1. Upload Contact List (.vcf, .csv, .txt), Pick From Phone, or Paste 100+ Numbers</h3>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => void pickFromPhoneContacts()}
+                disabled={busy}
+                className="bg-emerald-600 hover:bg-emerald-700 text-white font-black px-4 py-2 rounded-xl text-xs cursor-pointer"
+              >
+                📱 Pick All Contacts From Phone (Android)
+              </button>
+              <a
+                href={`https://wa.me/?text=${encodeURIComponent(
+                  'Open this link on your phone to upload all contacts at once: https://www.cbcmaterials.shop/phone-contacts'
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="bg-green-700 hover:bg-green-800 text-white font-bold px-3 py-2 rounded-xl text-xs"
+              >
+                📲 Send Link to My Phone WhatsApp
+              </a>
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <label className="block border-2 border-dashed border-emerald-400 rounded-xl p-3 bg-white cursor-pointer text-xs font-semibold text-emerald-800 hover:bg-emerald-50">
                 <span>📁 Choose Contact File (.vcf, .csv, .txt)</span>
@@ -437,14 +567,29 @@ export default function AdminBulkContactsPanel({ password }: { password: string 
                 >
                   Clear ({selectedIds.length})
                 </button>
+                <button
+                  type="button"
+                  onClick={() => void toggleAllFilteredEnabled(true)}
+                  className="bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-xs font-bold px-3 py-2 rounded-lg cursor-pointer"
+                >
+                  🟢 Switch All ON
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void toggleAllFilteredEnabled(false)}
+                  className="bg-rose-100 hover:bg-rose-200 text-rose-900 text-xs font-bold px-3 py-2 rounded-lg cursor-pointer"
+                >
+                  ⚫ Switch All OFF
+                </button>
               </div>
             </div>
 
-            <div className="max-h-60 overflow-y-auto border rounded-xl">
+            <div className="max-h-64 overflow-y-auto border rounded-xl">
               <table className="w-full text-xs">
                 <thead className="bg-slate-100 sticky top-0">
                   <tr>
                     <th className="p-2 text-left">Pick</th>
+                    <th className="p-2 text-left">Receive Messages</th>
                     <th className="p-2 text-left">Customer Name</th>
                     <th className="p-2 text-left">Phone</th>
                     <th className="p-2 text-left">Tag / Label</th>
@@ -454,19 +599,35 @@ export default function AdminBulkContactsPanel({ password }: { password: string 
                 <tbody>
                   {filteredContacts.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="p-4 text-center text-slate-500">
+                      <td colSpan={6} className="p-4 text-center text-slate-500">
                         No contacts uploaded yet. Upload your contact list above!
                       </td>
                     </tr>
                   ) : (
-                    filteredContacts.map((c) => (
-                      <tr key={c.id} className="border-t hover:bg-slate-50">
+                    filteredContacts.map((c) => {
+                      const isOn = c.enabled !== false;
+                      return (
+                      <tr key={c.id} className={`border-t ${isOn ? 'hover:bg-slate-50' : 'bg-slate-100 opacity-60'}`}>
                         <td className="p-2">
                           <input
                             type="checkbox"
-                            checked={selectedIds.includes(c.id)}
+                            disabled={!isOn}
+                            checked={isOn && selectedIds.includes(c.id)}
                             onChange={() => toggleId(c.id)}
                           />
+                        </td>
+                        <td className="p-2">
+                          <button
+                            type="button"
+                            onClick={() => void toggleContactEnabled(c.id, !isOn)}
+                            className={`px-2.5 py-1 rounded-full text-[11px] font-black cursor-pointer transition ${
+                              isOn
+                                ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                                : 'bg-slate-400 text-white hover:bg-slate-500'
+                            }`}
+                          >
+                            {isOn ? '🟢 ON' : '⚫ OFF'}
+                          </button>
                         </td>
                         <td className="p-2 font-bold text-slate-900">{c.name}</td>
                         <td className="p-2 font-mono">{c.phoneLocal}</td>
@@ -486,7 +647,8 @@ export default function AdminBulkContactsPanel({ password }: { password: string 
                           </button>
                         </td>
                       </tr>
-                    ))
+                    );
+                    })
                   )}
                 </tbody>
               </table>
