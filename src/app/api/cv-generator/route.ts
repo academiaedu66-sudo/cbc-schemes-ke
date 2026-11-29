@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import crypto from 'crypto';
 import { supabaseAdmin } from '@/lib/supabase';
 import { resolveGeminiApiKey } from '@/lib/counselling';
 import { formatPayHeroAuthHeader, getStoredPaymentConfig } from '@/lib/payment-config';
@@ -274,9 +275,10 @@ async function generateWithGemini(
 
   const prompt = `You are an expert executive career coach and ATS resume writer.
 Generate BOTH a comprehensive ATS-optimized Full CV AND a crisp 1-Page Executive Resume tailored specifically to the job requirements below.
-CRITICAL RULES:
-- Use ONLY the candidate's real contact details provided below. Never invent fake degrees, fake employers, or fake certifications.
-- Highlight and align the candidate's real skills/experience to match the exact keywords and requirements from the job posting.
+RULES:
+- Use the candidate's exact contact details (Full Name, Email, Phone, Location) provided below.
+- Analyze the target job posting's role, seniority, industry, and country of interest (from the job posting or candidate's Location).
+- Where the candidate did NOT supply their own Headline, Skills, Experience, or Education (marked N/A or blank), draft complete, ATS-ready, role-matched sections aligned to the job requirements — including a realistic education section using well-known, respected universities and high schools in the target country as editable placeholders (e.g., for Kenya: University of Nairobi / Kenyatta University & Alliance High School / Kenya High; for US/UK/etc.: well-known local universities/high schools in that country), and add a short 1-line note at the very bottom reminding the applicant to replace any placeholder institution/employer names with their own verified details before submitting.
 - Return ONLY valid JSON with keys:
   "jobTitle" (string),
   "companyName" (string),
@@ -369,6 +371,12 @@ export async function GET(req: Request) {
   return NextResponse.json({ ok: true, store });
 }
 
+function sliceQuarterPreview(markdown: string): string {
+  const lines = markdown.split('\n');
+  const quarterLines = Math.max(6, Math.ceil(lines.length * 0.25));
+  return lines.slice(0, quarterLines).join('\n');
+}
+
 export async function POST(req: Request) {
   try {
     const body = await req.json();
@@ -377,6 +385,32 @@ export async function POST(req: Request) {
     if (action === 'check_payment') {
       const result = await checkPaidCvOrder(String(body?.checkoutRequestId || ''));
       return NextResponse.json(result);
+    }
+
+    if (action === 'unlock') {
+      const previewId = String(body?.previewId || '').replace(/[^a-zA-Z0-9_-]/g, '');
+      if (!previewId) {
+        return NextResponse.json({ error: 'Missing previewId.' }, { status: 400 });
+      }
+      const admin = isAdminAuthorized(req);
+      if (!admin) {
+        const checkoutId = String(body?.checkoutRequestId || '').trim();
+        const payment = await checkPaidCvOrder(checkoutId);
+        if (!payment.paid) {
+          return NextResponse.json(
+            { error: `M-Pesa payment of KSh ${CV_PRICE_KES.toLocaleString()} is required to unlock the full coloured PDF.` },
+            { status: 402 }
+          );
+        }
+      }
+      const { data, error } = await supabaseAdmin.storage
+        .from(BUCKET)
+        .download(`_system/cv-orders/${previewId}.json`);
+      if (error || !data) {
+        return NextResponse.json({ error: 'Generated CV bundle not found or expired.' }, { status: 404 });
+      }
+      const fullBundle = JSON.parse(await data.text());
+      return NextResponse.json({ ok: true, unlocked: true, ...fullBundle });
     }
 
     if (action === 'save_admin_profile') {
@@ -401,9 +435,10 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true, store: updated });
     }
 
-    // action === 'generate'
+    // action === 'preview' (free quarter-way preview) OR 'generate' (paid / admin full)
+    const isPreviewOnly = action === 'preview';
     const admin = isAdminAuthorized(req);
-    if (!admin) {
+    if (!isPreviewOnly && !admin) {
       const checkoutId = String(body?.checkoutRequestId || '').trim();
       const payment = await checkPaidCvOrder(checkoutId);
       if (!payment.paid) {
@@ -465,6 +500,32 @@ export async function POST(req: Request) {
         combinedRequirements || `Company: ${companyName}. Role: ${roleTitle}. Payout/Focus: ${pastedJobDesc}`,
       jobUrl,
     });
+
+    if (isPreviewOnly) {
+      const previewId = crypto.randomBytes(10).toString('hex');
+      const fullPayload = {
+        fetchNote,
+        ...generated,
+      };
+      await supabaseAdmin.storage
+        .from(BUCKET)
+        .upload(`_system/cv-orders/${previewId}.json`, Buffer.from(JSON.stringify(fullPayload, null, 2)), {
+          contentType: 'application/json',
+          upsert: true,
+        });
+      return NextResponse.json({
+        ok: true,
+        previewOnly: true,
+        previewId,
+        provider: generated.provider,
+        jobTitle: generated.jobTitle,
+        companyName: generated.companyName,
+        keyRequirementsMatched: generated.keyRequirementsMatched,
+        cvPreview: sliceQuarterPreview(generated.cvMarkdown),
+        resumePreview: sliceQuarterPreview(generated.resumeMarkdown),
+        fetchNote,
+      });
+    }
 
     return NextResponse.json({
       ok: true,

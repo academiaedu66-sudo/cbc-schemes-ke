@@ -8,28 +8,122 @@ import {
   FileText,
   Link2,
   Loader2,
+  Lock,
   Printer,
   Smartphone,
   Sparkles,
   X,
 } from 'lucide-react';
 
-interface GeneratedBundle {
-  provider: string;
+interface PreviewBundle {
+  previewId: string;
+  jobTitle: string;
+  companyName: string;
+  keyRequirementsMatched: string[];
+  cvPreview: string;
+  resumePreview: string;
+}
+
+interface FullBundle {
   jobTitle: string;
   companyName: string;
   keyRequirementsMatched: string[];
   cvMarkdown: string;
   resumeMarkdown: string;
   coverPitch: string;
-  fetchNote?: string;
 }
 
-export default function CvResumeGeneratorButton({
-  compact = false,
-}: {
-  compact?: boolean;
-}) {
+function renderColouredMarkdown(md: string) {
+  return md.split('\n').map((line, idx) => {
+    const trimmed = line.trim();
+    if (!trimmed) return <div key={idx} className="h-2" />;
+    if (trimmed.startsWith('# ')) {
+      return (
+        <h2 key={idx} className="text-lg font-black text-indigo-900 tracking-tight border-b-2 border-indigo-500 pb-1">
+          {trimmed.slice(2)}
+        </h2>
+      );
+    }
+    if (trimmed.startsWith('## ') || trimmed.startsWith('### ')) {
+      const heading = trimmed.replace(/^#{2,3}\s+/, '');
+      return (
+        <h3
+          key={idx}
+          className="text-xs font-black uppercase tracking-wider text-emerald-800 bg-emerald-50 border-l-4 border-emerald-500 px-2.5 py-1 rounded-r-md mt-2"
+        >
+          {heading}
+        </h3>
+      );
+    }
+    if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
+      return (
+        <div key={idx} className="flex items-start gap-2 text-xs text-slate-800 pl-1">
+          <span className="text-indigo-600 font-black mt-0.5">•</span>
+          <span>{trimmed.slice(2).replace(/\*\*/g, '')}</span>
+        </div>
+      );
+    }
+    return (
+      <p key={idx} className="text-xs text-slate-700 leading-relaxed">
+        {trimmed.replace(/\*\*/g, '')}
+      </p>
+    );
+  });
+}
+
+function openColouredPdfPrint(title: string, candidateName: string, contactLine: string, markdown: string) {
+  const win = window.open('', '_blank', 'width=900,height=1050');
+  if (!win) {
+    window.print();
+    return;
+  }
+  const htmlLines = markdown
+    .split('\n')
+    .map((line) => {
+      const t = line.trim();
+      if (!t) return '<div style="height:8px"></div>';
+      if (t.startsWith('# ')) return `<h1 style="margin:0 0 6px;font-size:22px;color:#1e1b4b;">${t.slice(2)}</h1>`;
+      if (t.startsWith('## ') || t.startsWith('### ')) {
+        return `<h2 style="margin:14px 0 6px;padding:5px 10px;background:#ecfdf5;border-left:4px solid #059669;color:#065f46;font-size:12px;text-transform:uppercase;letter-spacing:0.06em;">${t.replace(/^#{2,3}\s+/, '')}</h2>`;
+      }
+      if (t.startsWith('- ') || t.startsWith('* ')) {
+        return `<div style="display:flex;gap:8px;margin:3px 0;font-size:12.5px;color:#1e293b;"><span style="color:#4f46e5;font-weight:900;">•</span><span>${t.slice(2).replace(/\*\*/g, '')}</span></div>`;
+      }
+      return `<p style="margin:4px 0;font-size:12.5px;line-height:1.55;color:#334155;">${t.replace(/\*\*/g, '')}</p>`;
+    })
+    .join('');
+
+  win.document.write(`<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>${candidateName} - ${title}</title>
+  <style>
+    * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; margin: 0; padding: 24px; background: #f8fafc; }
+    .sheet { max-width: 820px; margin: 0 auto; background: #fff; border-radius: 14px; overflow: hidden; border: 1px solid #cbd5e1; }
+    .banner { background: linear-gradient(135deg, #312e81 0%, #065f46 100%); color: #fff; padding: 22px 28px; }
+    .banner h1 { margin: 0; font-size: 22px; letter-spacing: 0.02em; }
+    .banner p { margin: 6px 0 0; font-size: 12px; color: #d1fae5; }
+    .content { padding: 22px 28px; }
+    @media print { body { background: #fff; padding: 0; } .sheet { border: none; } }
+  </style>
+</head>
+<body>
+  <div class="sheet">
+    <div class="banner">
+      <h1>${candidateName}</h1>
+      <p>${contactLine}</p>
+    </div>
+    <div class="content">${htmlLines}</div>
+  </div>
+  <script>setTimeout(() => { window.print(); }, 350);</script>
+</body>
+</html>`);
+  win.document.close();
+}
+
+export default function CvResumeGeneratorButton({ compact = false }: { compact?: boolean }) {
   const [open, setOpen] = useState(false);
   const [jobUrl, setJobUrl] = useState('');
   const [jobDescription, setJobDescription] = useState('');
@@ -42,51 +136,40 @@ export default function CvResumeGeneratorButton({
   const [education, setEducation] = useState('');
   const [experienceSummary, setExperienceSummary] = useState('');
 
-  const [step, setStep] = useState<'FORM' | 'PAYING' | 'GENERATING' | 'DONE'>('FORM');
+  const [step, setStep] = useState<'FORM' | 'PREVIEW' | 'PAYING' | 'DONE'>('FORM');
+  const [busyPreview, setBusyPreview] = useState(false);
+  const [preview, setPreview] = useState<PreviewBundle | null>(null);
+  const [bundle, setBundle] = useState<FullBundle | null>(null);
   const [checkoutRequestId, setCheckoutRequestId] = useState('');
   const [statusMsg, setStatusMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
-  const [bundle, setBundle] = useState<GeneratedBundle | null>(null);
   const [activeDoc, setActiveDoc] = useState<'CV' | 'RESUME' | 'PITCH'>('CV');
-  const [copiedDoc, setCopiedDoc] = useState<string>('');
+  const [copiedDoc, setCopiedDoc] = useState('');
 
-  const runGenerate = async (paidCheckoutId: string) => {
-    setStep('GENERATING');
-    setErrorMsg('');
-    setStatusMsg('Reading job requirements from your link and crafting your tailored CV & Resume...');
+  const unlockFullPdf = async (paidCheckoutId: string) => {
+    if (!preview) return;
+    setStatusMsg('Payment verified! Unlocking your full coloured CV & Resume PDF...');
     try {
       const res = await fetch('/api/cv-generator', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          action: 'generate',
+          action: 'unlock',
+          previewId: preview.previewId,
           checkoutRequestId: paidCheckoutId,
-          jobUrl: jobUrl.trim(),
-          jobDescription: jobDescription.trim(),
-          profile: {
-            fullName: fullName.trim(),
-            email: email.trim(),
-            phone: phone.trim(),
-            location: location.trim(),
-            headline: headline.trim(),
-            skills: skills.trim(),
-            education: education.trim(),
-            experienceSummary: experienceSummary.trim(),
-          },
         }),
       });
       const data = await res.json();
       if (!res.ok) {
-        setErrorMsg(data.error || 'Failed to generate CV & Resume.');
-        setStep('PAYING');
+        setErrorMsg(data.error || 'Payment not confirmed yet. Please enter your M-Pesa PIN and retry.');
         return;
       }
       setBundle(data);
       setStep('DONE');
       setStatusMsg('');
+      setErrorMsg('');
     } catch {
-      setErrorMsg('Network error while generating your CV & Resume.');
-      setStep('PAYING');
+      setErrorMsg('Network error unlocking full coloured PDF.');
     }
   };
 
@@ -104,21 +187,16 @@ export default function CvResumeGeneratorButton({
         if (cancelled) return;
         if (data?.paid) {
           clearInterval(timer);
-          void runGenerate(checkoutRequestId);
-        } else if (
-          data?.status === 'FAILED' ||
-          data?.status === 'CANCELLED' ||
-          data?.status === 'CANCELED'
-        ) {
+          void unlockFullPdf(checkoutRequestId);
+        } else if (data?.status === 'FAILED' || data?.status === 'CANCELLED' || data?.status === 'CANCELED') {
           clearInterval(timer);
-          setErrorMsg('M-Pesa payment was cancelled or failed. Please try again.');
-          setStep('FORM');
+          setErrorMsg('M-Pesa payment was cancelled or failed. Try again to unlock the full coloured PDF.');
+          setStep('PREVIEW');
         }
       } catch {
         // retry on next tick
       }
     }, 3000);
-
     return () => {
       cancelled = true;
       clearInterval(timer);
@@ -126,7 +204,7 @@ export default function CvResumeGeneratorButton({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step, checkoutRequestId]);
 
-  const handleStartCheckout = async (e: React.FormEvent) => {
+  const handleGeneratePreview = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
     if (!jobUrl.trim() && !jobDescription.trim()) {
@@ -134,12 +212,49 @@ export default function CvResumeGeneratorButton({
       return;
     }
     if (!fullName.trim() || !email.trim() || !phone.trim()) {
-      setErrorMsg('Please enter your Full Name, Email, and M-Pesa Phone Number first.');
+      setErrorMsg('Please enter your Full Name, Email, and Phone Number first.');
       return;
     }
 
+    setBusyPreview(true);
+    try {
+      const res = await fetch('/api/cv-generator', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'preview',
+          jobUrl: jobUrl.trim(),
+          jobDescription: jobDescription.trim(),
+          profile: {
+            fullName: fullName.trim(),
+            email: email.trim(),
+            phone: phone.trim(),
+            location: location.trim(),
+            headline: headline.trim(),
+            skills: skills.trim(),
+            education: education.trim(),
+            experienceSummary: experienceSummary.trim(),
+          },
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setErrorMsg(data.error || 'Could not generate preview from that job link.');
+        return;
+      }
+      setPreview(data);
+      setStep('PREVIEW');
+    } catch {
+      setErrorMsg('Network error reading job link.');
+    } finally {
+      setBusyPreview(false);
+    }
+  };
+
+  const handleStartStkPayment = async () => {
+    setErrorMsg('');
     setStep('PAYING');
-    setStatusMsg('Sending KSh 1,500 M-Pesa STK Push to your phone...');
+    setStatusMsg(`Sending KSh 1,500 M-Pesa STK Push to ${phone.trim()}...`);
     try {
       const res = await fetch('/api/mpesa/stkpush', {
         method: 'POST',
@@ -148,39 +263,23 @@ export default function CvResumeGeneratorButton({
           phoneNumber: phone.trim(),
           serviceType: 'CV_RESUME_GENERATOR',
           buyerName: fullName.trim(),
-          bookTitle: `AI Tailored CV & Resume (${fullName.trim()}) — KSh 1,500`,
+          bookTitle: `Coloured CV & Resume PDF (${fullName.trim()}) — KSh 1,500`,
         }),
       });
       const data = await res.json();
       if (!res.ok || !data?.checkoutRequestId) {
-        setErrorMsg(data?.error || 'Could not start M-Pesa STK Push. Check your Safaricom number.');
-        setStep('FORM');
+        setErrorMsg(data?.error || 'Could not initiate M-Pesa STK Push. Check your Safaricom number.');
+        setStep('PREVIEW');
         return;
       }
       setCheckoutRequestId(data.checkoutRequestId);
       setStatusMsg(
-        `Check your phone (${phone.trim()}) and enter your M-Pesa PIN for KSh 1,500. Both your CV & Resume will generate automatically!`
+        `Check your phone (${phone.trim()}) and enter your M-Pesa PIN for KSh 1,500 to unlock the full coloured CV & Resume PDF!`
       );
     } catch {
-      setErrorMsg('Network error starting M-Pesa STK Push.');
-      setStep('FORM');
+      setErrorMsg('Network error initiating M-Pesa STK Push.');
+      setStep('PREVIEW');
     }
-  };
-
-  const handleCopy = (label: string, text: string) => {
-    navigator.clipboard.writeText(text);
-    setCopiedDoc(label);
-    setTimeout(() => setCopiedDoc(''), 2000);
-  };
-
-  const handleDownloadText = (filename: string, text: string) => {
-    const blob = new Blob([text], { type: 'text/markdown;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    a.click();
-    URL.revokeObjectURL(url);
   };
 
   return (
@@ -204,14 +303,14 @@ export default function CvResumeGeneratorButton({
       {open && (
         <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
           <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl max-h-[92vh] overflow-y-auto text-slate-900">
-            <div className="sticky top-0 z-10 bg-gradient-to-r from-indigo-700 via-purple-700 to-fuchsia-700 text-white px-5 py-4 flex items-center justify-between rounded-t-2xl">
+            <div className="sticky top-0 z-10 bg-gradient-to-r from-indigo-700 via-purple-700 to-emerald-700 text-white px-5 py-4 flex items-center justify-between rounded-t-2xl">
               <div>
                 <h3 className="font-black text-base sm:text-lg flex items-center gap-2">
                   <FileText className="w-5 h-5" />
-                  AI Job-Link CV &amp; Resume Generator
+                  Coloured AI Job-Link CV &amp; Resume Generator
                 </h3>
                 <p className="text-xs text-indigo-100 mt-0.5">
-                  Reads your target job link &amp; generates BOTH an ATS Full CV + 1-Page Executive Resume (KSh 1,500)
+                  Preview 25% free • Unlock &amp; download the full coloured CV + Resume PDF for KSh 1,500
                 </p>
               </div>
               <button
@@ -231,7 +330,7 @@ export default function CvResumeGeneratorButton({
               )}
 
               {step === 'FORM' && (
-                <form onSubmit={handleStartCheckout} className="space-y-4">
+                <form onSubmit={handleGeneratePreview} className="space-y-4">
                   <div className="bg-indigo-50 border border-indigo-200 rounded-xl p-3.5 space-y-2.5">
                     <label className="block text-xs font-black text-indigo-950 uppercase tracking-wide">
                       1. Paste the Job Link You Are Applying For
@@ -250,14 +349,14 @@ export default function CvResumeGeneratorButton({
                       rows={2}
                       value={jobDescription}
                       onChange={(e) => setJobDescription(e.target.value)}
-                      placeholder="Optional: paste key job requirements if the job page requires login..."
+                      placeholder="Optional: paste job requirements if the link requires login..."
                       className="w-full px-3 py-2 text-xs bg-white border border-indigo-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
                     />
                   </div>
 
                   <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-3">
                     <p className="text-xs font-black text-slate-900 uppercase tracking-wide">
-                      2. Your Contact Information (Used on Your CV, Resume &amp; M-Pesa STK Push)
+                      2. Your Contact Information (Used on Your CV, Resume &amp; M-Pesa)
                     </p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       <input
@@ -288,84 +387,138 @@ export default function CvResumeGeneratorButton({
                         type="text"
                         value={location}
                         onChange={(e) => setLocation(e.target.value)}
-                        placeholder="City / Country (e.g. Nairobi, Kenya)"
+                        placeholder="Target Country / City (e.g. Nairobi, Kenya)"
                         className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl"
                       />
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                      <input
-                        type="text"
-                        value={headline}
-                        onChange={(e) => setHeadline(e.target.value)}
-                        placeholder="Current Role / Profession (e.g. Teacher, Developer)"
-                        className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl"
-                      />
-                      <input
-                        type="text"
-                        value={education}
-                        onChange={(e) => setEducation(e.target.value)}
-                        placeholder="Highest Education (e.g. B.Ed Science, Kenyatta Univ.)"
-                        className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl"
-                      />
-                    </div>
-                    <input
-                      type="text"
-                      value={skills}
-                      onChange={(e) => setSkills(e.target.value)}
-                      placeholder="Key Skills (comma-separated, e.g. Data Analysis, Teaching, React, Writing)"
-                      className="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl"
-                    />
-                    <textarea
-                      rows={3}
-                      value={experienceSummary}
-                      onChange={(e) => setExperienceSummary(e.target.value)}
-                      placeholder="Brief experience / achievements (or paste your existing CV text so we tailor it cleanly)..."
-                      className="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl"
-                    />
+                    <p className="text-[11px] text-slate-600">
+                      We automatically read the job link and draft your tailored Headline, Skills, Experience &amp; Education for your target country.
+                    </p>
+
+                    <details className="text-xs text-slate-700">
+                      <summary className="cursor-pointer font-bold text-indigo-700 hover:underline">
+                        Optional: Add your own Education, Skills or Experience
+                      </summary>
+                      <div className="mt-2.5 space-y-2.5">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                          <input
+                            type="text"
+                            value={headline}
+                            onChange={(e) => setHeadline(e.target.value)}
+                            placeholder="Current Role (optional)"
+                            className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl"
+                          />
+                          <input
+                            type="text"
+                            value={education}
+                            onChange={(e) => setEducation(e.target.value)}
+                            placeholder="Your School / University (optional)"
+                            className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl"
+                          />
+                        </div>
+                        <input
+                          type="text"
+                          value={skills}
+                          onChange={(e) => setSkills(e.target.value)}
+                          placeholder="Key Skills (optional)"
+                          className="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl"
+                        />
+                        <textarea
+                          rows={2}
+                          value={experienceSummary}
+                          onChange={(e) => setExperienceSummary(e.target.value)}
+                          placeholder="Your experience / achievements (optional)..."
+                          className="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl"
+                        />
+                      </div>
+                    </details>
                   </div>
 
                   <button
                     type="submit"
-                    className="w-full inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm py-3.5 px-5 rounded-xl shadow-md transition cursor-pointer"
+                    disabled={busyPreview}
+                    className="w-full inline-flex items-center justify-center gap-2 bg-gradient-to-r from-indigo-600 to-emerald-600 hover:from-indigo-700 hover:to-emerald-700 text-white font-black text-sm py-3.5 px-5 rounded-xl shadow-md transition cursor-pointer disabled:opacity-60"
                   >
-                    <Smartphone className="w-4 h-4" />
-                    <span>Pay KSh 1,500 via M-Pesa &amp; Generate Both CV + Resume</span>
+                    {busyPreview ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+                    <span>{busyPreview ? 'Reading Job Link & Drafting...' : 'Generate Coloured CV & Resume Preview (Free)'}</span>
                   </button>
                 </form>
               )}
 
-              {step === 'PAYING' && (
-                <div className="text-center py-6 space-y-4">
-                  <Loader2 className="w-10 h-10 text-emerald-600 animate-spin mx-auto" />
-                  <div className="space-y-1">
-                    <h4 className="font-black text-base text-slate-900">Waiting for M-Pesa Confirmation (KSh 1,500)</h4>
-                    <p className="text-xs text-slate-600 max-w-md mx-auto">{statusMsg}</p>
+              {(step === 'PREVIEW' || step === 'PAYING') && preview && (
+                <div className="space-y-4">
+                  <div className="flex flex-wrap gap-2">
+                    {(['CV', 'RESUME'] as const).map((tab) => (
+                      <button
+                        key={tab}
+                        type="button"
+                        onClick={() => setActiveDoc(tab)}
+                        className={`px-3.5 py-2 rounded-xl text-xs font-black cursor-pointer ${
+                          activeDoc === tab ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'
+                        }`}
+                      >
+                        {tab === 'CV' ? 'Full Coloured CV (25% Preview)' : '1-Page Coloured Resume (25% Preview)'}
+                      </button>
+                    ))}
                   </div>
-                  <div className="flex flex-wrap items-center justify-center gap-2.5">
-                    <button
-                      type="button"
-                      onClick={() => void runGenerate(checkoutRequestId)}
-                      className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black px-4 py-2.5 rounded-xl cursor-pointer"
-                    >
-                      I&apos;ve Paid — Verify &amp; Generate Now
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setStep('FORM')}
-                      className="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-4 py-2.5 rounded-xl cursor-pointer"
-                    >
-                      Edit Details
-                    </button>
-                  </div>
-                </div>
-              )}
 
-              {step === 'GENERATING' && (
-                <div className="text-center py-8 space-y-3">
-                  <Loader2 className="w-10 h-10 text-indigo-600 animate-spin mx-auto" />
-                  <h4 className="font-black text-base text-slate-900">Generating Your Tailored CV &amp; Resume...</h4>
-                  <p className="text-xs text-slate-600">{statusMsg}</p>
+                  {/* Coloured Quarter-Way Preview Card */}
+                  <div className="rounded-2xl overflow-hidden border-2 border-indigo-200 shadow-md bg-white">
+                    <div className="bg-gradient-to-r from-indigo-900 via-purple-900 to-emerald-800 text-white px-5 py-4">
+                      <h4 className="font-black text-base tracking-wide">{fullName}</h4>
+                      <p className="text-[11px] text-emerald-200 mt-0.5">
+                        {location} • {phone} • {email}
+                      </p>
+                    </div>
+                    <div className="p-4 space-y-2">
+                      {renderColouredMarkdown(activeDoc === 'RESUME' ? preview.resumePreview : preview.cvPreview)}
+
+                      {/* Blurred 75% Locked Section */}
+                      <div className="relative mt-3 rounded-xl border border-indigo-100 bg-slate-50 p-4 overflow-hidden">
+                        <div className="blur-xs select-none opacity-45 space-y-2 pointer-events-none">
+                          <div className="h-3 bg-emerald-200 rounded w-1/3" />
+                          <div className="h-2.5 bg-slate-300 rounded w-full" />
+                          <div className="h-2.5 bg-slate-300 rounded w-5/6" />
+                          <div className="h-3 bg-indigo-200 rounded w-1/4 mt-3" />
+                          <div className="h-2.5 bg-slate-300 rounded w-11/12" />
+                          <div className="h-2.5 bg-slate-300 rounded w-4/5" />
+                        </div>
+                        <div className="absolute inset-0 bg-white/80 backdrop-blur-[2px] flex flex-col items-center justify-center p-4 text-center space-y-2.5">
+                          <Lock className="w-6 h-6 text-indigo-700" />
+                          <p className="text-xs font-black text-slate-900">
+                            75% Remaining Locked — Unlock Full Coloured CV &amp; Resume PDF (KSh 1,500)
+                          </p>
+                          {step === 'PREVIEW' ? (
+                            <button
+                              type="button"
+                              onClick={() => void handleStartStkPayment()}
+                              className="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black px-5 py-2.5 rounded-xl shadow cursor-pointer"
+                            >
+                              <Smartphone className="w-4 h-4" />
+                              <span>Pay KSh 1,500 via M-Pesa STK Push to View Whole PDF</span>
+                            </button>
+                          ) : (
+                            <div className="space-y-2">
+                              <div className="inline-flex items-center gap-2 text-xs font-bold text-emerald-700">
+                                <Loader2 className="w-4 h-4 animate-spin" />
+                                <span>{statusMsg}</span>
+                              </div>
+                              <div>
+                                <button
+                                  type="button"
+                                  onClick={() => void unlockFullPdf(checkoutRequestId)}
+                                  className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black px-4 py-2 rounded-xl cursor-pointer"
+                                >
+                                  I&apos;ve Entered PIN — Unlock Whole PDF
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               )}
 
@@ -375,7 +528,7 @@ export default function CvResumeGeneratorButton({
                     <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
                     <div className="text-xs text-emerald-900 space-y-1">
                       <p className="font-black">
-                        Generated for {bundle.jobTitle} ({bundle.companyName})
+                        Unlocked Full Coloured CV &amp; Resume for {bundle.jobTitle} ({bundle.companyName})
                       </p>
                       {bundle.keyRequirementsMatched.length > 0 && (
                         <p>
@@ -393,16 +546,10 @@ export default function CvResumeGeneratorButton({
                         type="button"
                         onClick={() => setActiveDoc(tab)}
                         className={`px-3.5 py-2 rounded-xl text-xs font-black transition cursor-pointer ${
-                          activeDoc === tab
-                            ? 'bg-indigo-600 text-white'
-                            : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                          activeDoc === tab ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                         }`}
                       >
-                        {tab === 'CV'
-                          ? '1. Full ATS CV'
-                          : tab === 'RESUME'
-                            ? '2. 1-Page Resume'
-                            : '3. Cover Pitch'}
+                        {tab === 'CV' ? '1. Full Coloured CV' : tab === 'RESUME' ? '2. 1-Page Coloured Resume' : '3. Cover Pitch'}
                       </button>
                     ))}
                   </div>
@@ -422,34 +569,62 @@ export default function CvResumeGeneratorButton({
                           : `${fullName.replace(/\s+/g, '_') || 'Candidate'}_Cover_Pitch.txt`;
 
                     return (
-                      <div className="space-y-2.5">
-                        <pre className="whitespace-pre-wrap font-sans text-xs bg-slate-50 border border-slate-200 rounded-xl p-4 max-h-80 overflow-y-auto leading-relaxed">
-                          {currentText}
-                        </pre>
+                      <div className="space-y-3">
+                        <div className="rounded-2xl overflow-hidden border-2 border-indigo-200 shadow-sm bg-white">
+                          <div className="bg-gradient-to-r from-indigo-900 via-purple-900 to-emerald-800 text-white px-5 py-4">
+                            <h4 className="font-black text-base">{fullName}</h4>
+                            <p className="text-[11px] text-emerald-200 mt-0.5">
+                              {location} • {phone} • {email}
+                            </p>
+                          </div>
+                          <div className="p-4 max-h-80 overflow-y-auto space-y-2">
+                            {renderColouredMarkdown(currentText)}
+                          </div>
+                        </div>
+
                         <div className="flex flex-wrap gap-2">
                           <button
                             type="button"
-                            onClick={() => handleCopy(activeDoc, currentText)}
-                            className="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl cursor-pointer"
+                            onClick={() =>
+                              openColouredPdfPrint(
+                                activeDoc === 'RESUME' ? 'Resume' : 'Curriculum Vitae',
+                                fullName,
+                                `${location} • ${phone} • ${email}`,
+                                currentText
+                              )
+                            }
+                            className="inline-flex items-center gap-1.5 bg-gradient-to-r from-indigo-600 to-emerald-600 hover:from-indigo-700 hover:to-emerald-700 text-white text-xs font-black px-4 py-2 rounded-xl cursor-pointer"
+                          >
+                            <Printer className="w-3.5 h-3.5" />
+                            <span>Save / Print Coloured PDF</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              navigator.clipboard.writeText(currentText);
+                              setCopiedDoc(activeDoc);
+                              setTimeout(() => setCopiedDoc(''), 2000);
+                            }}
+                            className="inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold px-3.5 py-2 rounded-xl cursor-pointer"
                           >
                             <Copy className="w-3.5 h-3.5" />
                             <span>{copiedDoc === activeDoc ? 'Copied!' : 'Copy Text'}</span>
                           </button>
                           <button
                             type="button"
-                            onClick={() => handleDownloadText(filename, currentText)}
-                            className="inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold px-3.5 py-2 rounded-xl cursor-pointer"
+                            onClick={() => {
+                              const blob = new Blob([currentText], { type: 'text/markdown;charset=utf-8' });
+                              const url = URL.createObjectURL(blob);
+                              const a = document.createElement('a');
+                              a.href = url;
+                              a.download = filename;
+                              a.click();
+                              URL.revokeObjectURL(url);
+                            }}
+                            className="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold px-3.5 py-2 rounded-xl cursor-pointer"
                           >
                             <Download className="w-3.5 h-3.5" />
                             <span>Download</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => window.print()}
-                            className="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold px-3.5 py-2 rounded-xl cursor-pointer"
-                          >
-                            <Printer className="w-3.5 h-3.5" />
-                            <span>Print / Save PDF</span>
                           </button>
                         </div>
                       </div>
