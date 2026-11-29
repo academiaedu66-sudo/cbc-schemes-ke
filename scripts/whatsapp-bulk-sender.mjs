@@ -68,8 +68,13 @@ async function fetchActiveContacts() {
     throw new Error(`Failed to fetch contacts (${res.status}): ${await res.text()}`);
   }
   const list = await res.json();
-  if (!Array.isArray(list)) return [];
-  return list.filter((c) => c && c.active !== false && c.phone);
+  const arr = Array.isArray(list) ? list : Array.isArray(list?.contacts) ? list.contacts : [];
+  return arr
+    .filter((c) => c && c.enabled !== false && c.active !== false && (c.phoneIntl || c.phoneLocal || c.phone))
+    .map((c) => ({
+      ...c,
+      phone: c.phoneIntl || c.phoneLocal || c.phone,
+    }));
 }
 
 async function connectWhatsApp() {
