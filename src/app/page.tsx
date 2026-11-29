@@ -813,7 +813,8 @@ export default function HomePage() {
                 <p className="text-xs text-white font-semibold leading-snug">
                   <strong className="text-amber-300">1st:</strong> Laptop + KSh 20,000 + Uniform •{' '}
                   <strong className="text-slate-100">2nd:</strong> KSh 10,000 + Uniform •{' '}
-                  <strong className="text-amber-200">3rd:</strong> KSh 5,000 + Uniform • Entry: KSh 500
+                  <strong className="text-amber-200">3rd:</strong> KSh 5,000 + Uniform •{' '}
+                  <strong className="text-purple-200">Weekly Friday Test (KSh 50):</strong> 1st KSh 1,500 Shopping Voucher &amp; Top Referrer KSh 1,000
                 </p>
               </div>
               <Link
@@ -834,7 +835,8 @@ export default function HomePage() {
                 <p className="text-xs text-white font-semibold leading-snug">
                   <strong className="text-amber-300">1st:</strong> Laptop + KSh 20,000 + Uniform •{' '}
                   <strong className="text-slate-100">2nd:</strong> KSh 10,000 + Uniform •{' '}
-                  <strong className="text-amber-200">3rd:</strong> KSh 5,000 + Uniform • Entry: KSh 500
+                  <strong className="text-amber-200">3rd:</strong> KSh 5,000 + Uniform •{' '}
+                  <strong className="text-purple-200">Weekly Friday Test (KSh 50):</strong> 1st KSh 1,500 Shopping Voucher &amp; Top Referrer KSh 1,000
                 </p>
               </div>
               <Link

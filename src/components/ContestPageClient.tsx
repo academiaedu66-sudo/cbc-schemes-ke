@@ -56,9 +56,20 @@ export default function ContestPageClient({
   mode: 'national' | 'weekly' | 'primary' | 'senior';
 }) {
   const router = useRouter();
-  const isWeekly = mode === 'weekly';
-  const isPrimary = mode === 'primary';
-  const isSenior = mode === 'senior';
+  const [schoolLevel, setSchoolLevel] = useState<'primary' | 'junior' | 'senior'>(
+    mode === 'primary' ? 'primary' : mode === 'senior' ? 'senior' : 'junior'
+  );
+  const [isWeekly, setIsWeekly] = useState<boolean>(mode === 'weekly');
+
+  const isPrimary = schoolLevel === 'primary';
+  const isSenior = schoolLevel === 'senior';
+  const activeContestType: 'national' | 'weekly' | 'primary' | 'senior' = isWeekly
+    ? 'weekly'
+    : isPrimary
+      ? 'primary'
+      : isSenior
+        ? 'senior'
+        : 'national';
 
   const CONTEST_GRADES = isPrimary
     ? PRIMARY_GRADES
@@ -72,13 +83,14 @@ export default function ContestPageClient({
       : JUNIOR_SUBJECTS;
 
   const feeKes = isWeekly ? 50 : 500;
+  const levelLabel = isPrimary
+    ? 'PRIMARY SCHOOL (GRADES 1–6)'
+    : isSenior
+      ? 'SENIOR SCHOOL (GRADES 10–12)'
+      : 'JUNIOR SCHOOL (GRADES 6–9)';
   const pageTitle = isWeekly
-    ? 'WEEKLY TEST CHALLENGE – FRIDAY NIGHT'
-    : isPrimary
-      ? 'NATIONAL CONTEST – PRIMARY SCHOOL (GRADES 1–6)'
-      : isSenior
-        ? 'NATIONAL CONTEST – SENIOR SCHOOL (GRADES 10–12)'
-        : 'NATIONAL CONTEST – GRADES 6, 7, 8 & 9';
+    ? `WEEKLY TEST CHALLENGE – ${levelLabel}`
+    : `NATIONAL CONTEST – ${levelLabel}`;
   const pagePath = isWeekly
     ? '/weekly-challenge'
     : isPrimary
@@ -86,7 +98,7 @@ export default function ContestPageClient({
       : isSenior
         ? '/senior-contest'
         : '/contest';
-  const storagePidKey = `${mode}_contest_participant_id`;
+  const storagePidKey = `${activeContestType}_contest_participant_id`;
 
   const [selectedGrade, setSelectedGrade] = useState<string>(CONTEST_GRADES[0]);
   const [selectedSubject, setSelectedSubject] = useState<string>(CONTEST_SUBJECTS[0].name);
@@ -186,7 +198,7 @@ export default function ContestPageClient({
     const poll = async () => {
       try {
         const res = await fetch(
-          `/api/contest/is-active?type=${mode}&subject=${encodeURIComponent(selectedSubject)}&grade=${encodeURIComponent(selectedGrade)}`
+          `/api/contest/is-active?type=${activeContestType}&subject=${encodeURIComponent(selectedSubject)}&grade=${encodeURIComponent(selectedGrade)}`
         );
         const data = await res.json();
         setContestActive(Boolean(data.active));
@@ -195,7 +207,7 @@ export default function ContestPageClient({
     poll();
     const interval = setInterval(poll, 5000);
     return () => clearInterval(interval);
-  }, [mode, selectedSubject, selectedGrade]);
+  }, [activeContestType, selectedSubject, selectedGrade]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -218,7 +230,7 @@ export default function ContestPageClient({
           phoneNumber: form.phone.trim(),
           grade: selectedGrade,
           subject: selectedSubject,
-          contestType: mode,
+          contestType: activeContestType,
           refId: referrer?.id,
           refName: referrer?.name,
           refPhone: referrer?.phone,
@@ -245,7 +257,7 @@ export default function ContestPageClient({
   };
 
   const startContest = () => {
-    const query = `type=${mode}&subject=${encodeURIComponent(selectedSubject)}&grade=${encodeURIComponent(selectedGrade)}`;
+    const query = `type=${activeContestType}&subject=${encodeURIComponent(selectedSubject)}&grade=${encodeURIComponent(selectedGrade)}`;
     const url = participantId ? `/contest/test?pid=${participantId}&${query}` : `/contest/test?${query}`;
     router.push(url);
   };
@@ -254,7 +266,7 @@ export default function ContestPageClient({
     const res = await fetch('/api/contest/activate', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ contestType: mode }),
+      body: JSON.stringify({ contestType: activeContestType }),
     });
     const r = await res.json();
     alert(r.message || r.error || 'Done');
@@ -263,6 +275,50 @@ export default function ContestPageClient({
   return (
     <div className="max-w-4xl mx-auto p-4">
       <ContestAnthemPlayer autoStart={true} />
+
+      {/* ── TEST TYPE & LEVEL SWITCHER (NATIONAL KSh 500 vs WEEKLY KSh 50) ── */}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 bg-slate-100 border rounded-xl p-2.5">
+        <div className="flex flex-wrap gap-1.5">
+          {(['primary', 'junior', 'senior'] as const).map((lvl) => (
+            <button
+              key={lvl}
+              type="button"
+              onClick={() => {
+                setSchoolLevel(lvl);
+                const grades = lvl === 'primary' ? PRIMARY_GRADES : lvl === 'senior' ? SENIOR_GRADES : JUNIOR_GRADES;
+                const subjs = lvl === 'primary' ? PRIMARY_SUBJECTS : lvl === 'senior' ? SENIOR_SUBJECTS : JUNIOR_SUBJECTS;
+                setSelectedGrade(grades[0]);
+                setSelectedSubject(subjs[0].name);
+              }}
+              className={`px-3 py-1.5 rounded-lg text-xs font-extrabold cursor-pointer ${
+                schoolLevel === lvl ? 'bg-blue-700 text-white' : 'bg-white border text-slate-800'
+              }`}
+            >
+              {lvl === 'primary' ? '🎒 Primary (1–6)' : lvl === 'senior' ? '🎓 Senior (10–12)' : '📘 Junior (6–9)'}
+            </button>
+          ))}
+        </div>
+        <div className="flex gap-1.5">
+          <button
+            type="button"
+            onClick={() => setIsWeekly(false)}
+            className={`px-3 py-1.5 rounded-lg text-xs font-extrabold cursor-pointer ${
+              !isWeekly ? 'bg-amber-400 text-slate-950' : 'bg-white border text-slate-800'
+            }`}
+          >
+            🏆 National Contest (KSh 500)
+          </button>
+          <button
+            type="button"
+            onClick={() => setIsWeekly(true)}
+            className={`px-3 py-1.5 rounded-lg text-xs font-extrabold cursor-pointer ${
+              isWeekly ? 'bg-purple-700 text-white' : 'bg-white border text-slate-800'
+            }`}
+          >
+            🌙 Weekly Friday Test (KSh 50 • 1st: KSh 1,500 Voucher)
+          </button>
+        </div>
+      </div>
 
       {/* ── TOP HERO ── */}
       <div
@@ -527,7 +583,7 @@ export default function ContestPageClient({
             ⚡ Activate {isWeekly ? 'Weekly Challenge' : 'Contest'} (Admin)
           </button>
           <button
-            onClick={() => router.push(`/contest/leaderboard?type=${mode}`)}
+            onClick={() => router.push(`/contest/leaderboard?type=${activeContestType}`)}
             className="bg-gray-800 hover:bg-gray-900 text-white text-sm py-2 px-4 rounded-lg cursor-pointer"
           >
             🏅 View Public Leaderboard
