@@ -206,6 +206,14 @@ async function sendViaWhatsAppApi(
             'Whapi Channel not found — open Whapi.cloud, ensure your WhatsApp channel is active/QR-scanned, and paste the active Channel Token in ⚙️ Connect WhatsApp & SMS APIs.',
         };
       }
+      if (errTxt.includes('trial version limit exceeded') || res.status === 402) {
+        return {
+          ok: false,
+          channel: 'Whapi.cloud',
+          error:
+            'Whapi.cloud Trial Limit Reached (5 chats max) — upgrade on panel.whapi.cloud, OR use Bulk SMS (Africa’s Talking) / local whatsapp-bulk-sender.mjs.',
+        };
+      }
       return { ok: false, channel: 'Whapi.cloud', error: errTxt.slice(0, 120) };
     } catch (e: unknown) {
       return { ok: false, channel: 'Whapi.cloud', error: e instanceof Error ? e.message : 'Network error' };
