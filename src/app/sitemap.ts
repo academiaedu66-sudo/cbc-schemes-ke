@@ -61,6 +61,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: 'daily',
       priority: 0.96,
     },
+    ...['nairobi', 'kiambu', 'mombasa', 'kisumu', 'nakuru', 'eldoret', 'machakos', 'nyeri', 'kakamega', 'thika'].map((c) => ({
+      url: `${SITE_URL}/tutors-kenya/${c}`,
+      lastModified: nowIso,
+      changeFrequency: 'daily' as const,
+      priority: 0.94,
+    })),
     {
       url: `${SITE_URL}/marketplace`,
       lastModified: nowIso,

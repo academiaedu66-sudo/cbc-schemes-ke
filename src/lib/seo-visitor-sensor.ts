@@ -191,6 +191,9 @@ export async function runDailyAutomatedSeoRankSync(): Promise<{
     `${SITE_URL}/advertise`,
     `${SITE_URL}/tutors-kenya`,
     `${SITE_URL}/teaching-gigs-kenya`,
+    ...['nairobi', 'kiambu', 'mombasa', 'kisumu', 'nakuru', 'eldoret', 'machakos', 'nyeri', 'kakamega', 'thika'].map(
+      (c) => `${SITE_URL}/tutors-kenya/${c}`
+    ),
     `${SITE_URL}/contest`,
     `${SITE_URL}/weekly-challenge`,
     `${SITE_URL}/primary-contest`,
