@@ -89,13 +89,25 @@ export async function resolveActiveGatewaySummary() {
   const cfg = await getStoredPaymentConfig();
   const recipientMpesa = cfg?.recipientMpesa || process.env.NEXT_PUBLIC_MERCHANT_PHONE || DEFAULT_MERCHANT_PHONE;
   const recipientLocal = toLocalKenyanFormatSync(recipientMpesa);
+  const hasPayhero = Boolean(
+    (cfg?.payheroAuthToken || process.env.PAYHERO_AUTH_TOKEN || '').trim() &&
+      (cfg?.payheroChannelId || process.env.PAYHERO_CHANNEL_ID || '').trim()
+  );
+  let provider = cfg?.provider || '';
+  if (!provider) {
+    if (cfg?.activeGateway === 'payhero') provider = 'payhero';
+    else if (cfg?.activeGateway === 'paystack') provider = 'paystack';
+    else if (cfg?.activeGateway === 'intasend') provider = 'intasend';
+    else if (cfg?.activeGateway === 'daraja_live') provider = 'daraja';
+    else provider = hasPayhero ? 'payhero' : 'daraja';
+  }
   return {
-    provider: cfg?.provider ?? 'daraja',
+    provider,
     shortcode: cfg?.mpesaShortcode ?? process.env.MPESA_SHORTCODE,
-    environment: cfg?.environment ?? process.env.MPESA_ENVIRONMENT ?? 'sandbox',
+    environment: cfg?.environment ?? process.env.MPESA_ENVIRONMENT ?? (provider === 'payhero' ? 'production' : 'sandbox'),
     recipientMpesa,
     recipientLocal,
-    settlesTo0728595160: cfg?.settlesTo0728595160 ?? '',
+    settlesTo0728595160: recipientMpesa.includes('728595160') ? 'Yes' : cfg?.settlesTo0728595160 ?? '',
   };
 }
 
@@ -108,8 +120,10 @@ function toLocalKenyanFormatSync(intl: string): string {
 
 /** Resolve the callback URL for M‑Pesa notifications (accepts optional req for compat). */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function resolveCallbackUrl(_req?: any): string {
-  return process.env.MPESA_CALLBACK_URL ?? '';
+export function resolveCallbackUrl(req?: any): string {
+  const envUrl = (process.env.MPESA_CALLBACK_URL || '').trim();
+  if (envUrl) return envUrl;
+  return `${resolvePublicOrigin(req)}/api/mpesa/callback`;
 }
 
 /** Alias for public origin – kept for backward compatibility. */
