@@ -31,6 +31,7 @@ interface ExecutiveResumeProfile {
   profileOverview: string;
   topSkills: string[];
   education: Array<{ institution: string; degree: string; detail: string; badge: string }>;
+  companies?: Array<{ name: string; subtitle: string; badge: string }>;
   experience: Array<{
     period: string;
     duration: string;
@@ -166,6 +167,19 @@ function openExecutivePdfPrint(opts: {
       )
       .join('');
 
+    const companiesHtml = (exec.companies || [])
+      .map(
+        (co) =>
+          `<div style="display:flex;gap:10px;margin:8px 0;align-items:center;">
+            <div style="min-width:38px;height:32px;border-radius:8px;background:#eef4fb;border:1px solid #cbd5e1;color:#0b2c54;font-weight:900;font-size:10px;display:flex;align-items:center;justify-content:center;">${escapeHtml(co.badge || 'ORG')}</div>
+            <div>
+              <div style="font-weight:800;font-size:11.5px;color:#0f172a;">${escapeHtml(co.name)}</div>
+              <div style="font-size:10.5px;color:#64748b;">${escapeHtml(co.subtitle)}</div>
+            </div>
+          </div>`
+      )
+      .join('');
+
     const expHtml = (exec.experience || [])
       .map(
         (ex) =>
@@ -246,6 +260,8 @@ function openExecutivePdfPrint(opts: {
 
         <div class="sec-title"><span class="sec-dot">🎓</span> EDUCATION</div>
         ${eduHtml}
+
+        ${companiesHtml ? `<div class="sec-title"><span class="sec-dot">🏢</span> COMPANIES</div>${companiesHtml}` : ''}
 
         <div class="overview-box">
           <div style="font-weight:900;font-size:11px;color:#0b2c54;margin-bottom:4px;">★ PROFILE OVERVIEW</div>
@@ -954,6 +970,25 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
                               </div>
                             ))}
                           </div>
+
+                          {bundle.executiveProfile.companies && bundle.executiveProfile.companies.length > 0 && (
+                            <div className="space-y-2">
+                              <h5 className="text-xs font-black uppercase tracking-wider text-[#0b2c54] flex items-center gap-1.5">
+                                <Briefcase className="w-3.5 h-3.5" /> Companies
+                              </h5>
+                              {bundle.executiveProfile.companies.map((co, idx) => (
+                                <div key={idx} className="flex items-center gap-2.5">
+                                  <div className="min-w-[36px] h-8 rounded-lg bg-[#eef4fb] border border-slate-200 text-[#0b2c54] font-black text-[10px] flex items-center justify-center px-1">
+                                    {co.badge}
+                                  </div>
+                                  <div className="text-[11px]">
+                                    <p className="font-black text-slate-900 leading-tight">{co.name}</p>
+                                    <p className="text-slate-500 text-[10px]">{co.subtitle}</p>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
 
                           <div className="bg-[#eef4fb] rounded-xl p-3 space-y-1">
                             <h5 className="text-[11px] font-black uppercase tracking-wider text-[#0b2c54] flex items-center gap-1">

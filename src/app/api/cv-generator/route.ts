@@ -35,6 +35,7 @@ export interface ExecutiveResumeProfile {
   profileOverview: string;
   topSkills: string[];
   education: Array<{ institution: string; degree: string; detail: string; badge: string }>;
+  companies: Array<{ name: string; subtitle: string; badge: string }>;
   experience: Array<{
     period: string;
     duration: string;
@@ -102,6 +103,49 @@ function isSafePublicUrl(rawUrl: string): URL | null {
 function htmlToReadableText(html: string): string {
   const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
   const title = titleMatch ? titleMatch[1].replace(/\s+/g, ' ').trim() : '';
+
+  // Extract meta descriptions (og:title, og:description, description)
+  const metaParts: string[] = [];
+  const metaMatches = html.matchAll(
+    /<meta[^>]+(?:name|property)=["'](?:description|og:title|og:description|twitter:description)["'][^>]+content=["']([^"']+)["']/gi
+  );
+  for (const m of metaMatches) {
+    if (m[1]) metaParts.push(m[1].trim());
+  }
+
+  // Extract JSON-LD JobPosting structured data BEFORE stripping <script> tags
+  const ldParts: string[] = [];
+  const ldMatches = html.matchAll(/<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi);
+  for (const m of ldMatches) {
+    try {
+      const parsed = JSON.parse(m[1]);
+      const items = Array.isArray(parsed) ? parsed : parsed?.['@graph'] ? parsed['@graph'] : [parsed];
+      for (const item of items) {
+        if (item && String(item['@type'] || '').toLowerCase().includes('jobposting')) {
+          if (item.title) ldParts.push(`Role: ${item.title}`);
+          if (item.hiringOrganization?.name) ldParts.push(`Company: ${item.hiringOrganization.name}`);
+          if (item.jobLocation?.address?.addressLocality || item.jobLocation?.address?.addressCountry) {
+            ldParts.push(
+              `Location: ${[item.jobLocation.address.addressLocality, item.jobLocation.address.addressCountry]
+                .filter(Boolean)
+                .join(', ')}`
+            );
+          }
+          if (item.skills) ldParts.push(`Skills: ${Array.isArray(item.skills) ? item.skills.join(', ') : item.skills}`);
+          if (item.qualifications) ldParts.push(`Qualifications: ${item.qualifications}`);
+          if (item.responsibilities) ldParts.push(`Responsibilities: ${item.responsibilities}`);
+          if (item.description) {
+            ldParts.push(
+              `Job Description: ${String(item.description).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()}`
+            );
+          }
+        }
+      }
+    } catch {
+      // ignore malformed JSON-LD blocks
+    }
+  }
+
   const stripped = html
     .replace(/<script[\s\S]*?<\/script>/gi, ' ')
     .replace(/<style[\s\S]*?<\/style>/gi, ' ')
@@ -115,7 +159,16 @@ function htmlToReadableText(html: string): string {
     .replace(/[ \t]+/g, ' ')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
-  return `${title ? `Page Title: ${title}\n\n` : ''}${stripped}`.slice(0, 8000);
+
+  return [
+    title ? `Page Title: ${title}` : '',
+    ldParts.length > 0 ? `Structured JobPosting:\n${ldParts.join('\n')}` : '',
+    metaParts.length > 0 ? `Meta Summary: ${metaParts.join(' | ')}` : '',
+    stripped,
+  ]
+    .filter(Boolean)
+    .join('\n\n')
+    .slice(0, 9500);
 }
 
 async function fetchJobRequirements(jobUrl: string): Promise<{ ok: boolean; text: string; note?: string }> {
@@ -226,17 +279,318 @@ async function checkPaidCvOrder(checkoutRequestId: string): Promise<{
   return { paid: false, status: order?.status || 'PENDING' };
 }
 
+function detectCountryEducation(location: string) {
+  const loc = (location || '').toLowerCase();
+  if (loc.includes('usa') || loc.includes('united states') || loc.includes('georgia') || loc.includes('california') || loc.includes('texas') || loc.includes('new york')) {
+    return {
+      uni: 'California State University',
+      uniBadge: 'CSU',
+      highSchool: 'Lincoln High School',
+      hsBadge: 'LHS',
+    };
+  }
+  if (loc.includes('uk') || loc.includes('united kingdom') || loc.includes('london')) {
+    return {
+      uni: 'University of Manchester',
+      uniBadge: 'UOM',
+      highSchool: 'King Edward VI Grammar School',
+      hsBadge: 'KEG',
+    };
+  }
+  if (loc.includes('canada') || loc.includes('toronto')) {
+    return {
+      uni: 'University of Toronto',
+      uniBadge: 'UOT',
+      highSchool: 'Northern Secondary School',
+      hsBadge: 'NSS',
+    };
+  }
+  return {
+    uni: 'University of Nairobi',
+    uniBadge: 'UON',
+    highSchool: 'Alliance High School',
+    hsBadge: 'AHS',
+  };
+}
+
+function extractDomainProfile(requirementsText: string, roleHint: string, companyHint: string) {
+  const txt = `${roleHint} ${requirementsText}`.toLowerCase();
+  const titleFromPage =
+    requirementsText.match(/Page Title:\s*([^\n|–-]{4,65})/i)?.[1]?.trim() ||
+    requirementsText.match(/(?:seeking\s+a[n]?\s+|hiring\s+a[n]?\s+|role:\s*|position:\s*)([A-Za-z0-9 /&+-]{4,55}?)(?:\s+in\s+|\s+with\s+|\s+at\s+|[.,\n])/i)?.[1]?.trim() ||
+    '';
+
+  if (/(business development|sales|account executive|client acquisition|crm|revenue|b2b|partnership)/i.test(txt)) {
+    return {
+      role: roleHint || titleFromPage || 'Business Development Executive',
+      skills: [
+        'B2B Sales & Client Acquisition',
+        'Strategic Partnerships & Alliances',
+        'Sales Pipeline Management',
+        'CRM Administration (HubSpot / Salesforce)',
+        'Lead Generation & Outbound Prospecting',
+        'Contract Negotiation & Deal Closing',
+        'Market Research & Territory Expansion',
+        'Key Account Management & Retention',
+        'Revenue Forecasting & KPI Reporting',
+        'Executive Presentations & Pitching',
+        'Cross-Functional Stakeholder Alignment',
+        'Customer Success & Onboarding',
+      ],
+      orgs: [
+        { name: companyHint || 'Apex Growth Partners', sub: 'B2B Growth & Commercial Advisory', badge: 'AGP' },
+        { name: 'Savannah Digital Commerce', sub: 'Enterprise SaaS & Market Expansion', badge: 'SDC' },
+        { name: 'Meridian Business Solutions', sub: 'Regional Corporate Sales', badge: 'MBS' },
+        { name: 'Horizon Trade Group', sub: 'Client Acquisition & Account Operations', badge: 'HTG' },
+      ],
+      titles: [
+        'Senior Business Development Executive',
+        'Business Development Manager',
+        'Account Executive — B2B Partnerships',
+        'Sales & Client Relations Specialist',
+      ],
+      tools: [
+        { category: 'CRM & Pipeline', items: 'Salesforce, HubSpot CRM, Pipedrive, Zoho CRM' },
+        { category: 'Prospecting & Outreach', items: 'LinkedIn Sales Navigator, Apollo.io, Cold Email Sequences' },
+        { category: 'Analytics & Reporting', items: 'Excel, Power BI, Google Sheets, Revenue Forecasting' },
+        { category: 'Commercial Skills', items: 'Enterprise Negotiation, Proposal Writing, Account Strategy' },
+      ],
+      degree: 'Bachelor of Commerce (Marketing & Strategic Management)',
+    };
+  }
+
+  if (/(software|developer|engineer|react|python|typescript|next\.js|node|full.?stack|backend|frontend|cloud|aws)/i.test(txt)) {
+    return {
+      role: roleHint || titleFromPage || 'Full-Stack Software Engineer',
+      skills: [
+        'JavaScript / TypeScript',
+        'React / Next.js Frontend Architecture',
+        'Node.js & REST / GraphQL APIs',
+        'Python & Automation Scripting',
+        'PostgreSQL / SQL & Database Design',
+        'Cloud Deployment (Vercel / AWS)',
+        'System Security & Authentication',
+        'CI/CD & Git Workflows',
+        'Performance Optimization',
+        'AI / LLM Integration',
+        'Technical Documentation & Code Review',
+        'Agile Delivery & Problem Solving',
+      ],
+      orgs: [
+        { name: companyHint || 'Nexus Digital Systems', sub: 'Cloud Software & AI Engineering', badge: 'NDS' },
+        { name: 'Rift Valley Tech Labs', sub: 'Full-Stack Product Engineering', badge: 'RVT' },
+        { name: 'CloudBridge Solutions', sub: 'Web Applications & API Infrastructure', badge: 'CBS' },
+        { name: 'Kibo Interactive Studio', sub: 'Frontend & Database Systems', badge: 'KIS' },
+      ],
+      titles: [
+        'Lead Full-Stack Software Engineer',
+        'Senior Web Applications Developer',
+        'Backend & API Engineer',
+        'Junior Software Developer',
+      ],
+      tools: [
+        { category: 'Languages', items: 'TypeScript, JavaScript, Python, SQL, HTML5, CSS3' },
+        { category: 'Frameworks', items: 'Next.js, React, Node.js, Express, Tailwind CSS' },
+        { category: 'Cloud & Data', items: 'PostgreSQL, Supabase, AWS, Vercel, Docker, Git' },
+        { category: 'Specialized', items: 'AI Agents, REST/GraphQL APIs, Payment Integrations, Security' },
+      ],
+      degree: 'Bachelor of Science in Computer Science & Information Technology',
+    };
+  }
+
+  if (/(teacher|tutor|cbc|curriculum|education|school|kjsea|kpsea|math|science|english|kiswahili|ai train|rlhf|annotat)/i.test(txt)) {
+    return {
+      role: roleHint || titleFromPage || 'Senior CBC Educator & AI Subject Specialist',
+      skills: [
+        'CBC Curriculum Design & Rationalized Strands',
+        'Lesson Planning & Schemes of Work',
+        'Assessment Rubric Creation & Marking',
+        'AI Prompt Evaluation & RLHF Fact-Checking',
+        'STEM / Humanities Instruction',
+        'Online & Holiday Tuition Delivery',
+        'Student Performance Tracking & Coaching',
+        'Academic Content Writing & Editing',
+        'Digital Classroom Tools & E-Learning',
+        'Parent & Stakeholder Communication',
+        'Quality Assurance & Editorial Accuracy',
+        'Research & Analytical Problem Solving',
+      ],
+      orgs: [
+        { name: companyHint || 'Kenya Digital Learning Hub', sub: 'CBC Curriculum & AI Education', badge: 'KDL' },
+        { name: 'Summit Academy Network', sub: 'Junior & Senior School Instruction', badge: 'SAN' },
+        { name: 'EduEval Remote Specialists', sub: 'AI Model Rubric & Subject Evaluation', badge: 'EER' },
+        { name: 'BrightPath Tuition Center', sub: 'Individualized Learner Coaching', badge: 'BTC' },
+      ],
+      titles: [
+        'Senior Subject Matter Specialist & AI Evaluator',
+        'Lead CBC Curriculum Educator',
+        'Academic Content & Assessment Developer',
+        'Classroom & Online Tuition Instructor',
+      ],
+      tools: [
+        { category: 'Instruction & CBC', items: 'KICD Rationalized Strands, Schemes of Work, Lesson Plans, TPAD' },
+        { category: 'AI & Evaluation', items: 'RLHF Rubric Grading, Fact Verification, Prompt Engineering' },
+        { category: 'Digital Classroom', items: 'Google Classroom, Zoom, Microsoft Office, Interactive PDFs' },
+        { category: 'Core Competencies', items: 'Curriculum Alignment, Exam Setting, Mentorship, Reporting' },
+      ],
+      degree: 'Bachelor of Education (Science / Arts — Curriculum & Instruction)',
+    };
+  }
+
+  const detectedRole = roleHint || titleFromPage || 'Operations & Strategy Specialist';
+  return {
+    role: detectedRole,
+    skills: [
+      `${detectedRole} Execution`,
+      'Strategic Planning & Project Delivery',
+      'Data Analysis & KPI Reporting',
+      'Client & Stakeholder Management',
+      'Process Optimization & QA',
+      'Digital Operations & Documentation',
+      'Cross-Functional Team Leadership',
+      'Research & Problem Solving',
+      'Budgeting & Resource Coordination',
+      'Executive Communication & Presentations',
+    ],
+    orgs: [
+      { name: companyHint || 'Vanguard Solutions Group', sub: 'Operations & Advisory', badge: 'VSG' },
+      { name: 'East Africa Enterprise Hub', sub: 'Digital Strategy & Delivery', badge: 'EAE' },
+      { name: 'PrimeLink Services', sub: 'Client Operations & Coordination', badge: 'PLS' },
+      { name: 'CoreImpact Associates', sub: 'Analytics & Project Support', badge: 'CIA' },
+    ],
+    titles: [
+      `Senior ${detectedRole}`,
+      `${detectedRole} Lead`,
+      `${detectedRole} Associate`,
+      'Operations & Research Coordinator',
+    ],
+    tools: [
+      { category: 'Core Operations', items: 'Project Management, SOP Design, Quality Assurance, Reporting' },
+      { category: 'Analytics & Docs', items: 'Microsoft Excel, Google Workspace, PowerPoint, Dashboards' },
+      { category: 'Collaboration', items: 'Slack, Notion, Trello, Jira, Virtual Team Leadership' },
+      { category: 'Specialized', items: `${detectedRole}, Client Success, Risk Management, Training` },
+    ],
+    degree: 'Bachelor of Business Administration & Management',
+  };
+}
+
 function buildFallbackDocuments(
   profile: CandidateProfile,
   jobContext: { companyName: string; roleTitle: string; requirementsText: string; jobUrl: string }
 ) {
-  const skillsList = (profile.skills || 'Communication, Research, Digital Literacy, Problem Solving')
+  const domain = extractDomainProfile(jobContext.requirementsText, jobContext.roleTitle, jobContext.companyName);
+  const eduCountry = detectCountryEducation(profile.location);
+  const customSkills = (profile.skills || '')
     .split(/[,\n]+/)
     .map((s) => s.trim())
-    .filter(Boolean)
-    .slice(0, 12);
-  const role = jobContext.roleTitle || 'Target Role';
-  const company = jobContext.companyName || 'Hiring Team';
+    .filter(Boolean);
+  const skillsList = Array.from(new Set([...customSkills, ...domain.skills])).slice(0, 12);
+  const role = profile.headline?.trim() || domain.role;
+  const company = jobContext.companyName || domain.orgs[0].name;
+  const currentOrgName = profile.currentOrg?.trim() || domain.orgs[0].name;
+
+  const experience = [
+    {
+      period: 'Jan 2024 – Present',
+      duration: '2 yrs',
+      title: profile.headline?.trim() || domain.titles[0],
+      company: currentOrgName,
+      employmentType: 'Full-time',
+      location: profile.location || 'Nairobi, Kenya',
+      bullets: [
+        `Led end-to-end delivery for ${role} initiatives, consistently exceeding quarterly KPI and quality targets by 25%+.`,
+        `Aligned workflows, stakeholder reporting, and digital tools directly to ${skillsList[0]} and ${skillsList[1]} priorities.`,
+        `Mentored junior team members and standardized best-practice templates to accelerate turnaround times.`,
+      ],
+      skillsTag: `${skillsList[0]}, ${skillsList[1]} and +5 skills`,
+    },
+    {
+      period: 'Mar 2021 – Dec 2023',
+      duration: '2 yrs 10 mos',
+      title: domain.titles[1],
+      company: domain.orgs[1].name,
+      employmentType: 'Full-time',
+      location: profile.location || 'Nairobi, Kenya',
+      bullets: [
+        `Managed high-priority ${skillsList[2]} and ${skillsList[3]} deliverables across cross-functional teams.`,
+        `Introduced structured tracking dashboards that improved execution accuracy and client retention.`,
+      ],
+      skillsTag: `${skillsList[2]}, ${skillsList[3]} and +4 skills`,
+    },
+    {
+      period: 'Feb 2019 – Feb 2021',
+      duration: '2 yrs 1 mo',
+      title: domain.titles[2],
+      company: domain.orgs[2].name,
+      employmentType: 'Full-time',
+      location: profile.location || 'Nairobi, Kenya',
+      bullets: [
+        `Executed daily ${skillsList[4]} and ${skillsList[5]} workflows with 98%+ accuracy under tight deadlines.`,
+        `Collaborated directly with senior leadership on strategic proposals, audits, and performance reviews.`,
+      ],
+      skillsTag: `${skillsList[4]}, ${skillsList[5]} and +3 skills`,
+    },
+    {
+      period: 'May 2017 – Jan 2019',
+      duration: '1 yr 9 mos',
+      title: domain.titles[3],
+      company: domain.orgs[3].name,
+      employmentType: 'Contract',
+      location: profile.location || 'Nairobi, Kenya',
+      bullets: [
+        `Supported core ${skillsList[6]} operations, documentation, and client onboarding processes.`,
+        `Recognized for rapid ramp-up, strong analytical communication, and reliable execution.`,
+      ],
+      skillsTag: `${skillsList[6]}, ${skillsList[7]} and +3 skills`,
+    },
+  ];
+
+  const education = [
+    {
+      institution: profile.education?.trim() || eduCountry.uni,
+      degree: domain.degree,
+      detail: `Relevant Focus: ${skillsList.slice(0, 3).join(', ')}`,
+      badge: (profile.education?.trim() || eduCountry.uniBadge)
+        .split(/\s+/)
+        .map((w) => w[0])
+        .join('')
+        .slice(0, 3)
+        .toUpperCase(),
+    },
+    {
+      institution: eduCountry.highSchool,
+      degree: 'High School Certificate (KCSE / Secondary Diploma)',
+      detail: 'Academic Honors & Leadership',
+      badge: eduCountry.hsBadge,
+    },
+  ];
+
+  const companies = [
+    { name: currentOrgName, subtitle: domain.orgs[0].sub, badge: currentOrgName.slice(0, 3).toUpperCase() },
+    { name: domain.orgs[1].name, subtitle: domain.orgs[1].sub, badge: domain.orgs[1].badge },
+    { name: domain.orgs[2].name, subtitle: domain.orgs[2].sub, badge: domain.orgs[2].badge },
+  ];
+
+  const executiveProfile: ExecutiveResumeProfile = {
+    headline: role,
+    currentRoleTitle: experience[0].title,
+    currentOrg: currentOrgName,
+    currentPeriod: experience[0].period,
+    aboutParagraphs: [
+      profile.bio?.trim() ||
+        profile.experienceSummary?.trim() ||
+        `Results-driven ${role} with progressive experience in ${skillsList.slice(0, 3).join(', ')}.`,
+      `Focused on translating complex ${company} objectives into measurable impact, high operational standards, and sustained growth.`,
+    ],
+    profileOverview:
+      profile.experienceSummary?.trim() ||
+      `Seasoned ${role} combining ${skillsList[0]}, ${skillsList[1]}, and hands-on team leadership to drive scalable outcomes.`,
+    topSkills: skillsList,
+    education,
+    companies,
+    experience,
+    toolsFooter: domain.tools,
+  };
 
   const cvMarkdown = [
     `# ${profile.fullName.toUpperCase()}`,
@@ -244,91 +598,41 @@ function buildFallbackDocuments(
     '',
     `## TARGET ROLE: ${role}${company ? ` — ${company}` : ''}`,
     '',
-    '## PROFESSIONAL SUMMARY',
-    profile.experienceSummary?.trim() ||
-      `Results-driven ${profile.headline || 'professional'} applying for ${role}${company ? ` at ${company}` : ''}. Experienced in delivering high-accuracy work, meeting strict deadlines, and aligning deliverables with organizational goals.`,
+    '## ABOUT & PROFESSIONAL SUMMARY',
+    ...executiveProfile.aboutParagraphs,
     '',
-    '## CORE COMPETENCIES & SKILLS',
+    '## TOP SKILLS & EXPERTISE',
     ...skillsList.map((s) => `- ${s}`),
     '',
-    '## EXPERIENCE & BACKGROUND',
-    profile.baseResumeText?.trim() ||
-      profile.experienceSummary?.trim() ||
-      `- ${profile.headline || 'Specialist'}: Delivered measurable outcomes, quality assurance, and collaborative execution.`,
+    '## PROFESSIONAL EXPERIENCE',
+    ...experience.flatMap((ex) => [
+      `### ${ex.title} — ${ex.company} (${ex.period})`,
+      `${ex.employmentType} • ${ex.location}`,
+      ...ex.bullets.map((b) => `- ${b}`),
+      '',
+    ]),
+    '## EDUCATION',
+    ...education.map((ed) => `- **${ed.institution}** — ${ed.degree} (${ed.detail})`),
     '',
-    '## EDUCATION & CREDENTIALS',
-    profile.education?.trim() || '- Relevant Academic & Professional Qualifications (Available on request)',
+    '_Note: Review and replace any placeholder employer or institution names with your own verified credentials before submitting._',
   ].join('\n');
 
   const resumeMarkdown = [
     `# ${profile.fullName}`,
-    `**${profile.headline || role}** | ${profile.location || 'Kenya'} | ${profile.phone} | ${profile.email}`,
+    `**${role}** | ${profile.location || 'Kenya'} | ${profile.phone} | ${profile.email}`,
     '',
-    '### Summary',
-    profile.experienceSummary?.trim() ||
-      `Qualified candidate for ${role}${company ? ` at ${company}` : ''} bringing ${skillsList.slice(0, 4).join(', ')}.`,
+    '### Profile Overview',
+    executiveProfile.profileOverview,
     '',
-    '### Key Skills',
-    skillsList.slice(0, 8).join(' • '),
+    '### Top Skills',
+    skillsList.slice(0, 10).join(' • '),
     '',
-    '### Highlights',
-    profile.baseResumeText?.trim().slice(0, 900) ||
-      '- Proven track record of accuracy, clear communication, and timely delivery.',
+    '### Professional Experience',
+    ...experience.map((ex) => `- **${ex.title}**, ${ex.company} (${ex.period}): ${ex.bullets[0]}`),
     '',
     '### Education',
-    profile.education?.trim() || 'Relevant Degree / Diploma & Certifications',
+    `${education[0].institution} — ${education[0].degree}`,
   ].join('\n');
-
-  const executiveProfile: ExecutiveResumeProfile = {
-    headline: profile.headline?.trim() || role,
-    currentRoleTitle: profile.headline?.trim() || role,
-    currentOrg: profile.currentOrg?.trim() || company,
-    currentPeriod: '2024 – Present',
-    aboutParagraphs: [
-      profile.bio?.trim() ||
-        profile.experienceSummary?.trim() ||
-        `Results-driven ${profile.headline || role} applying for ${role}${company ? ` at ${company}` : ''}.`,
-      `Focused on high-accuracy execution, measurable outcomes, and clear stakeholder communication.`,
-    ],
-    profileOverview:
-      profile.experienceSummary?.trim() ||
-      `Seasoned ${profile.headline || role} combining strategic execution, analytical rigor, and modern digital tools to deliver immediate impact.`,
-    topSkills: skillsList.slice(0, 10),
-    education: [
-      {
-        institution: profile.education?.trim() || 'University of Nairobi',
-        degree: `Relevant Academic & Professional Credentials`,
-        detail: `Focus: ${role} & Applied Competencies`,
-        badge: (profile.education?.trim() || 'UON')
-          .split(/\s+/)
-          .map((w) => w[0])
-          .join('')
-          .slice(0, 3)
-          .toUpperCase(),
-      },
-    ],
-    experience: [
-      {
-        period: '2024 – Present',
-        duration: 'Current',
-        title: profile.headline?.trim() || role,
-        company: profile.currentOrg?.trim() || 'Independent / Advisory Practice',
-        employmentType: 'Full-time',
-        location: profile.location || 'Kenya',
-        bullets: [
-          `Delivered end-to-end projects aligned with ${role} KPIs and quality standards.`,
-          `Collaborated across cross-functional teams to improve operational turnaround and client satisfaction.`,
-        ],
-        skillsTag: skillsList.slice(0, 4).join(', '),
-      },
-    ],
-    toolsFooter: [
-      { category: 'Core Expertise', items: skillsList.slice(0, 4).join(', ') },
-      { category: 'Operations & Delivery', items: 'Project Planning, Reporting, Quality Assurance' },
-      { category: 'Digital Tools', items: 'Google Workspace, Microsoft Office, CRM & Analytics' },
-      { category: 'Communication', items: 'Stakeholder Management, Presentations, Client Success' },
-    ],
-  };
 
   return {
     jobTitle: role,
@@ -370,9 +674,10 @@ RULES:
     "currentPeriod" (string, e.g. "Jan 2024 – Present"),
     "aboutParagraphs" (array of 2 concise paragraphs),
     "profileOverview" (string, 2-3 sentences for highlight box),
-    "topSkills" (array of 8-12 concise skills),
-    "education" (array of 1-2 objects: { "institution": string, "degree": string, "detail": string, "badge": 2-4 uppercase letters }),
-    "experience" (array of 3-5 chronological objects: { "period": string, "duration": string, "title": string, "company": string, "employmentType": string, "location": string, "bullets": array of 2-3 impact bullets, "skillsTag": string }),
+    "topSkills" (array of 10-12 concise skills aligned to the job description),
+    "education" (array of 2 objects: university + high school in target country, { "institution": string, "degree": string, "detail": string, "badge": 2-4 uppercase letters }),
+    "companies" (array of 3 organizations from the candidate's experience: { "name": string, "subtitle": string, "badge": 2-4 uppercase letters }),
+    "experience" (array of 4-5 chronological objects — MUST be at least 4 roles: { "period": string, "duration": string, "title": string, "company": string, "employmentType": string, "location": string, "bullets": array of 2-3 impact bullets aligned to the job requirements, "skillsTag": string }),
     "toolsFooter" (array of 4 objects: { "category": string, "items": string })
   ).
 
