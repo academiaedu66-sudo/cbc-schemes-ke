@@ -333,7 +333,7 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
   const [email, setEmail] = useState('');
   const [countryCode, setCountryCode] = useState('+254');
   const [phone, setPhone] = useState('');
-  const [location, setLocation] = useState('Nairobi, Kenya');
+  const [location, setLocation] = useState('');
   const [addressSuggestions, setAddressSuggestions] = useState<string[]>([]);
   const [searchingAddr, setSearchingAddr] = useState(false);
   const [showAddrDropdown, setShowAddrDropdown] = useState(false);
@@ -728,6 +728,7 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
                           <MapPin className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5 pointer-events-none" />
                           <input
                             type="text"
+                            required
                             value={location}
                             onFocus={() => setShowAddrDropdown(true)}
                             onBlur={() => setTimeout(() => setShowAddrDropdown(false), 180)}
@@ -735,7 +736,7 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
                               setLocation(e.target.value);
                               setShowAddrDropdown(true);
                             }}
-                            placeholder="Search your address / city / country..."
+                            placeholder="Search your address / city / country *"
                             className="w-full pl-8 pr-3 py-2 text-xs bg-white border border-slate-200 rounded-xl"
                           />
                           {showAddrDropdown && (searchingAddr || addressSuggestions.length > 0) && (

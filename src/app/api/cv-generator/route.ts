@@ -60,8 +60,8 @@ const DEFAULT_STORE: AdminSideHustlesStore = {
     fullName: '',
     email: '',
     phone: '',
-    location: 'Nairobi, Kenya',
-    headline: 'Educator, Curriculum Specialist & Web Developer',
+    location: '',
+    headline: 'Curriculum Specialist & Web Developer',
     experienceSummary: '',
     skills: '',
     education: '',
@@ -293,66 +293,174 @@ function shuffleArray<T>(items: T[]): T[] {
   return copy;
 }
 
+function parseLocationParts(location: string) {
+  const parts = String(location || '')
+    .split(',')
+    .map((p) => p.trim())
+    .filter(Boolean);
+  const city = parts[0] || 'Metro';
+  const region = parts.length >= 2 ? parts[1] : city;
+  const country = parts.length >= 3 ? parts[parts.length - 1] : parts[parts.length - 1] || '';
+  return { city, region, country, full: parts.join(', ') || 'Remote' };
+}
+
 function detectCountryEducation(location: string) {
   const loc = (location || '').toLowerCase();
-  if (loc.includes('usa') || loc.includes('united states') || loc.includes('georgia') || loc.includes('california') || loc.includes('texas') || loc.includes('new york')) {
+  const { city, region } = parseLocationParts(location);
+  const cityPrefix = city.replace(/[^A-Za-z ]/g, '').trim() || 'Central';
+  const regionPrefix = region.replace(/[^A-Za-z ]/g, '').trim() || cityPrefix;
+  const makeBadge = (s: string) =>
+    s
+      .split(/\s+/)
+      .map((w) => w[0])
+      .join('')
+      .slice(0, 3)
+      .toUpperCase() || 'UNI';
+
+  if (/(usa|united states|georgia|california|texas|new york|florida|utah|tennessee|illinois|ohio|virginia)/i.test(loc)) {
     const u = pickOne([
       { uni: 'California State University', uniBadge: 'CSU' },
       { uni: 'University of Georgia', uniBadge: 'UGA' },
+      { uni: 'Georgia State University', uniBadge: 'GSU' },
       { uni: 'Arizona State University', uniBadge: 'ASU' },
       { uni: 'University of Texas at Austin', uniBadge: 'UTA' },
+      { uni: `${regionPrefix} State University`, uniBadge: makeBadge(`${regionPrefix} State University`) },
     ]);
     const h = pickOne([
-      { highSchool: 'Lincoln High School', hsBadge: 'LHS' },
-      { highSchool: 'Westlake High School', hsBadge: 'WHS' },
-      { highSchool: 'Oakridge Preparatory School', hsBadge: 'OPS' },
+      { highSchool: `${cityPrefix} High School`, hsBadge: makeBadge(`${cityPrefix} High School`) },
+      { highSchool: 'Westlake Preparatory School', hsBadge: 'WPS' },
+      { highSchool: 'Oakridge Academy', hsBadge: 'ORA' },
     ]);
-    return { ...u, ...h };
+    return { ...u, ...h, hsDegree: 'High School Diploma' };
   }
-  if (loc.includes('uk') || loc.includes('united kingdom') || loc.includes('london')) {
+  if (/(uk|united kingdom|england|london|manchester|birmingham|leeds|scotland)/i.test(loc)) {
     const u = pickOne([
       { uni: 'University of Manchester', uniBadge: 'UOM' },
       { uni: 'University of Leeds', uniBadge: 'UOL' },
       { uni: 'University of Birmingham', uniBadge: 'UOB' },
+      { uni: 'King’s College London', uniBadge: 'KCL' },
     ]);
     const h = pickOne([
-      { highSchool: 'King Edward VI Grammar School', hsBadge: 'KEG' },
+      { highSchool: `${cityPrefix} Grammar School`, hsBadge: makeBadge(`${cityPrefix} Grammar School`) },
       { highSchool: 'St Paul’s Academy', hsBadge: 'SPA' },
     ]);
-    return { ...u, ...h };
+    return { ...u, ...h, hsDegree: 'A-Levels & GCSE Qualifications' };
   }
-  if (loc.includes('canada') || loc.includes('toronto')) {
+  if (/(canada|toronto|vancouver|montreal|calgary|ottawa|ontario|alberta)/i.test(loc)) {
     const u = pickOne([
       { uni: 'University of Toronto', uniBadge: 'UOT' },
       { uni: 'York University', uniBadge: 'YKU' },
       { uni: 'University of British Columbia', uniBadge: 'UBC' },
+      { uni: 'University of Waterloo', uniBadge: 'UOW' },
     ]);
     const h = pickOne([
-      { highSchool: 'Northern Secondary School', hsBadge: 'NSS' },
-      { highSchool: 'Earl Haig Secondary School', hsBadge: 'EHS' },
+      { highSchool: `${cityPrefix} Secondary School`, hsBadge: makeBadge(`${cityPrefix} Secondary School`) },
+      { highSchool: 'Northern Collegiate Institute', hsBadge: 'NCI' },
     ]);
-    return { ...u, ...h };
+    return { ...u, ...h, hsDegree: 'Secondary School Diploma' };
   }
-  const u = pickOne([
-    { uni: 'University of Nairobi', uniBadge: 'UON' },
-    { uni: 'Kenyatta University', uniBadge: 'KU' },
-    { uni: 'Strathmore University', uniBadge: 'SU' },
-    { uni: 'Jomo Kenyatta University (JKUAT)', uniBadge: 'JKU' },
-    { uni: 'Moi University', uniBadge: 'MU' },
-    { uni: 'Egerton University', uniBadge: 'EU' },
+  if (/(australia|sydney|melbourne|brisbane|perth)/i.test(loc)) {
+    const u = pickOne([
+      { uni: 'University of Sydney', uniBadge: 'USY' },
+      { uni: 'University of Melbourne', uniBadge: 'UM' },
+      { uni: 'Monash University', uniBadge: 'MON' },
+    ]);
+    const h = { highSchool: `${cityPrefix} Grammar College`, hsBadge: makeBadge(`${cityPrefix} Grammar`) };
+    return { ...u, ...h, hsDegree: 'Higher School Certificate' };
+  }
+  if (/(nigeria|lagos|abuja)/i.test(loc)) {
+    const u = pickOne([
+      { uni: 'University of Lagos', uniBadge: 'UNL' },
+      { uni: 'Covenant University', uniBadge: 'CU' },
+      { uni: 'University of Ibadan', uniBadge: 'UI' },
+    ]);
+    const h = { highSchool: `${cityPrefix} Model College`, hsBadge: makeBadge(`${cityPrefix} Model`) };
+    return { ...u, ...h, hsDegree: 'Senior Secondary School Certificate' };
+  }
+  if (/(south africa|johannesburg|cape town|pretoria|durban)/i.test(loc)) {
+    const u = pickOne([
+      { uni: 'University of Cape Town', uniBadge: 'UCT' },
+      { uni: 'University of the Witwatersrand', uniBadge: 'WIT' },
+      { uni: 'University of Pretoria', uniBadge: 'UP' },
+    ]);
+    const h = { highSchool: `${cityPrefix} Boys & Girls High`, hsBadge: makeBadge(`${cityPrefix} High`) };
+    return { ...u, ...h, hsDegree: 'National Senior Certificate' };
+  }
+  if (/(dubai|uae|abu dhabi|emirates)/i.test(loc)) {
+    const u = pickOne([
+      { uni: 'American University in Dubai', uniBadge: 'AUD' },
+      { uni: 'United Arab Emirates University', uniBadge: 'UAE' },
+    ]);
+    const h = { highSchool: `${cityPrefix} International Academy`, hsBadge: makeBadge(`${cityPrefix} Intl`) };
+    return { ...u, ...h, hsDegree: 'International Secondary Diploma' };
+  }
+  if (/(india|mumbai|delhi|bangalore|bengaluru|hyderabad)/i.test(loc)) {
+    const u = pickOne([
+      { uni: 'University of Mumbai', uniBadge: 'UOM' },
+      { uni: 'University of Delhi', uniBadge: 'UOD' },
+      { uni: 'Bangalore University', uniBadge: 'BU' },
+    ]);
+    const h = { highSchool: `${cityPrefix} Public School`, hsBadge: makeBadge(`${cityPrefix} Public`) };
+    return { ...u, ...h, hsDegree: 'Higher Secondary Certificate' };
+  }
+
+  // Dynamic location-matched university & high school for any city/region worldwide
+  const uniName = pickOne([
+    `University of ${cityPrefix}`,
+    `${regionPrefix} State University`,
+    `${cityPrefix} Institute of Technology`,
+    `${regionPrefix} Metropolitan University`,
   ]);
-  const h = pickOne([
-    { highSchool: 'Alliance High School', hsBadge: 'AHS' },
-    { highSchool: 'Mang’u High School', hsBadge: 'MHS' },
-    { highSchool: 'Kenya High School', hsBadge: 'KHS' },
-    { highSchool: 'Starehe Boys’ Centre', hsBadge: 'SBC' },
-    { highSchool: 'Lenana School', hsBadge: 'LS' },
-    { highSchool: 'Loreto High School Limuru', hsBadge: 'LHL' },
+  const hsName = pickOne([
+    `${cityPrefix} High School`,
+    `${cityPrefix} Preparatory Academy`,
+    `${regionPrefix} Collegiate School`,
   ]);
-  return { ...u, ...h };
+  return {
+    uni: uniName,
+    uniBadge: makeBadge(uniName),
+    highSchool: hsName,
+    hsBadge: makeBadge(hsName),
+    hsDegree: 'High School / Secondary Diploma',
+  };
 }
 
-function extractDomainProfile(requirementsText: string, roleHint: string, companyHint: string) {
+function buildLocationCompanies(
+  location: string,
+  sectorSubs: [string, string, string, string],
+  companyHint: string
+) {
+  const { city, region } = parseLocationParts(location);
+  const c = city.replace(/[^A-Za-z ]/g, '').trim() || 'Metro';
+  const r = region.replace(/[^A-Za-z ]/g, '').trim() || c;
+  const badge = (name: string) =>
+    name
+      .split(/\s+/)
+      .map((w) => w[0])
+      .join('')
+      .slice(0, 3)
+      .toUpperCase() || 'ORG';
+
+  const pool = shuffleArray([
+    `${c} Growth Partners`,
+    `${r} Digital Ventures`,
+    `${c} Meridian Solutions`,
+    `${r} Summit Group`,
+    `${c} Horizon Systems`,
+    `${r} Apex Advisory`,
+    `${c} Vanguard Associates`,
+    `${r} PrimeLink Corp`,
+  ]);
+
+  const names = [companyHint || pool[0], pool[1], pool[2], pool[3]];
+  return names.map((name, i) => ({
+    name,
+    sub: sectorSubs[i],
+    badge: badge(name),
+  }));
+}
+
+function extractDomainProfile(requirementsText: string, roleHint: string, companyHint: string, location: string) {
   const txt = `${roleHint} ${requirementsText}`.toLowerCase();
   const titleFromPage =
     requirementsText.match(/Page Title:\s*([^\n|–-]{4,65})/i)?.[1]?.trim() ||
@@ -376,12 +484,16 @@ function extractDomainProfile(requirementsText: string, roleHint: string, compan
         'Cross-Functional Stakeholder Alignment',
         'Customer Success & Onboarding',
       ],
-      orgs: [
-        { name: companyHint || 'Apex Growth Partners', sub: 'B2B Growth & Commercial Advisory', badge: 'AGP' },
-        { name: 'Savannah Digital Commerce', sub: 'Enterprise SaaS & Market Expansion', badge: 'SDC' },
-        { name: 'Meridian Business Solutions', sub: 'Regional Corporate Sales', badge: 'MBS' },
-        { name: 'Horizon Trade Group', sub: 'Client Acquisition & Account Operations', badge: 'HTG' },
-      ],
+      orgs: buildLocationCompanies(
+        location,
+        [
+          'B2B Growth & Commercial Advisory',
+          'Enterprise SaaS & Market Expansion',
+          'Regional Corporate Sales',
+          'Client Acquisition & Account Operations',
+        ],
+        companyHint
+      ),
       titles: [
         'Senior Business Development Executive',
         'Business Development Manager',
@@ -415,12 +527,16 @@ function extractDomainProfile(requirementsText: string, roleHint: string, compan
         'Technical Documentation & Code Review',
         'Agile Delivery & Problem Solving',
       ],
-      orgs: [
-        { name: companyHint || 'Nexus Digital Systems', sub: 'Cloud Software & AI Engineering', badge: 'NDS' },
-        { name: 'Rift Valley Tech Labs', sub: 'Full-Stack Product Engineering', badge: 'RVT' },
-        { name: 'CloudBridge Solutions', sub: 'Web Applications & API Infrastructure', badge: 'CBS' },
-        { name: 'Kibo Interactive Studio', sub: 'Frontend & Database Systems', badge: 'KIS' },
-      ],
+      orgs: buildLocationCompanies(
+        location,
+        [
+          'Cloud Software & AI Engineering',
+          'Full-Stack Product Engineering',
+          'Web Applications & API Infrastructure',
+          'Frontend & Database Systems',
+        ],
+        companyHint
+      ),
       titles: [
         'Lead Full-Stack Software Engineer',
         'Senior Web Applications Developer',
@@ -437,16 +553,16 @@ function extractDomainProfile(requirementsText: string, roleHint: string, compan
     };
   }
 
-  if (/(teacher|tutor|cbc|curriculum|education|school|kjsea|kpsea|math|science|english|kiswahili|ai train|rlhf|annotat)/i.test(txt)) {
+  if (/(teacher|tutor|curriculum|education|school|math|science|english|ai train|rlhf|annotat)/i.test(txt)) {
     return {
-      role: roleHint || titleFromPage || 'Senior CBC Educator & AI Subject Specialist',
+      role: roleHint || titleFromPage || 'Senior Educator & AI Subject Specialist',
       skills: [
-        'CBC Curriculum Design & Rationalized Strands',
-        'Lesson Planning & Schemes of Work',
-        'Assessment Rubric Creation & Marking',
+        'Curriculum Design & Instructional Planning',
+        'Lesson Planning & Learning Outcomes',
+        'Assessment Rubric Creation & Grading',
         'AI Prompt Evaluation & RLHF Fact-Checking',
         'STEM / Humanities Instruction',
-        'Online & Holiday Tuition Delivery',
+        'Online & In-Person Tuition Delivery',
         'Student Performance Tracking & Coaching',
         'Academic Content Writing & Editing',
         'Digital Classroom Tools & E-Learning',
@@ -454,25 +570,29 @@ function extractDomainProfile(requirementsText: string, roleHint: string, compan
         'Quality Assurance & Editorial Accuracy',
         'Research & Analytical Problem Solving',
       ],
-      orgs: [
-        { name: companyHint || 'Kenya Digital Learning Hub', sub: 'CBC Curriculum & AI Education', badge: 'KDL' },
-        { name: 'Summit Academy Network', sub: 'Junior & Senior School Instruction', badge: 'SAN' },
-        { name: 'EduEval Remote Specialists', sub: 'AI Model Rubric & Subject Evaluation', badge: 'EER' },
-        { name: 'BrightPath Tuition Center', sub: 'Individualized Learner Coaching', badge: 'BTC' },
-      ],
+      orgs: buildLocationCompanies(
+        location,
+        [
+          'Digital Learning & Curriculum Design',
+          'Secondary & Academy Instruction',
+          'AI Model Rubric & Subject Evaluation',
+          'Individualized Learner Coaching',
+        ],
+        companyHint
+      ),
       titles: [
         'Senior Subject Matter Specialist & AI Evaluator',
-        'Lead CBC Curriculum Educator',
+        'Lead Curriculum Educator',
         'Academic Content & Assessment Developer',
-        'Classroom & Online Tuition Instructor',
+        'Classroom & Online Instructor',
       ],
       tools: [
-        { category: 'Instruction & CBC', items: 'KICD Rationalized Strands, Schemes of Work, Lesson Plans, TPAD' },
+        { category: 'Instruction & Design', items: 'Curriculum Frameworks, Lesson Plans, Assessment Rubrics' },
         { category: 'AI & Evaluation', items: 'RLHF Rubric Grading, Fact Verification, Prompt Engineering' },
-        { category: 'Digital Classroom', items: 'Google Classroom, Zoom, Microsoft Office, Interactive PDFs' },
-        { category: 'Core Competencies', items: 'Curriculum Alignment, Exam Setting, Mentorship, Reporting' },
+        { category: 'Digital Classroom', items: 'Google Classroom, Zoom, Microsoft Office, Interactive LMS' },
+        { category: 'Core Competencies', items: 'Curriculum Alignment, Exam Design, Mentorship, Reporting' },
       ],
-      degree: 'Bachelor of Education (Science / Arts — Curriculum & Instruction)',
+      degree: 'Bachelor of Education (Curriculum & Instruction)',
     };
   }
 
@@ -491,12 +611,16 @@ function extractDomainProfile(requirementsText: string, roleHint: string, compan
       'Budgeting & Resource Coordination',
       'Executive Communication & Presentations',
     ],
-    orgs: [
-      { name: companyHint || 'Vanguard Solutions Group', sub: 'Operations & Advisory', badge: 'VSG' },
-      { name: 'East Africa Enterprise Hub', sub: 'Digital Strategy & Delivery', badge: 'EAE' },
-      { name: 'PrimeLink Services', sub: 'Client Operations & Coordination', badge: 'PLS' },
-      { name: 'CoreImpact Associates', sub: 'Analytics & Project Support', badge: 'CIA' },
-    ],
+    orgs: buildLocationCompanies(
+      location,
+      [
+        'Operations & Strategic Advisory',
+        'Digital Strategy & Delivery',
+        'Client Operations & Coordination',
+        'Analytics & Project Support',
+      ],
+      companyHint
+    ),
     titles: [
       `Senior ${detectedRole}`,
       `${detectedRole} Lead`,
@@ -517,8 +641,9 @@ function buildFallbackDocuments(
   profile: CandidateProfile,
   jobContext: { companyName: string; roleTitle: string; requirementsText: string; jobUrl: string }
 ) {
-  const domain = extractDomainProfile(jobContext.requirementsText, jobContext.roleTitle, jobContext.companyName);
-  const eduCountry = detectCountryEducation(profile.location);
+  const cleanLocation = profile.location?.trim() || 'Remote';
+  const domain = extractDomainProfile(jobContext.requirementsText, jobContext.roleTitle, jobContext.companyName, cleanLocation);
+  const eduCountry = detectCountryEducation(cleanLocation);
   const customSkills = (profile.skills || '')
     .split(/[,\n]+/)
     .map((s) => s.trim())
@@ -544,7 +669,7 @@ function buildFallbackDocuments(
       title: profile.headline?.trim() || domain.titles[0],
       company: currentOrgName,
       employmentType: 'Full-time',
-      location: profile.location || 'Nairobi, Kenya',
+      location: cleanLocation,
       bullets: [
         `Spearheaded ${role} strategy and execution, lifting key quarterly performance outcomes by ${pct1}.`,
         `Architected repeatable playbooks for ${skillsList[0]} and ${skillsList[1]}, directly supporting ${company} priorities.`,
@@ -558,7 +683,7 @@ function buildFallbackDocuments(
       title: domain.titles[1],
       company: shuffledOrgs[1].name,
       employmentType: 'Full-time',
-      location: profile.location || 'Nairobi, Kenya',
+      location: cleanLocation,
       bullets: [
         `Owned high-visibility ${skillsList[2]} and ${skillsList[3]} initiatives across regional operations.`,
         `Built live KPI dashboards and QA checkpoints that raised stakeholder satisfaction and repeat engagement.`,
@@ -571,7 +696,7 @@ function buildFallbackDocuments(
       title: domain.titles[2],
       company: shuffledOrgs[2].name,
       employmentType: 'Full-time',
-      location: profile.location || 'Nairobi, Kenya',
+      location: cleanLocation,
       bullets: [
         `Delivered daily ${skillsList[4]} and ${skillsList[5]} milestones at ${pct2} accuracy under strict SLAs.`,
         `Partnered with leadership on client proposals, market audits, and process modernization.`,
@@ -584,7 +709,7 @@ function buildFallbackDocuments(
       title: domain.titles[3],
       company: shuffledOrgs[3].name,
       employmentType: 'Contract',
-      location: profile.location || 'Nairobi, Kenya',
+      location: cleanLocation,
       bullets: [
         `Executed foundational ${skillsList[6]} workflows, documentation, and partner onboarding.`,
         `Commended for rapid ramp-up, clear analytical reporting, and dependable team collaboration.`,
@@ -607,7 +732,7 @@ function buildFallbackDocuments(
     },
     {
       institution: eduCountry.highSchool,
-      degree: 'High School Certificate (KCSE / Secondary Diploma)',
+      degree: eduCountry.hsDegree,
       detail: 'Academic Honors & Leadership',
       badge: eduCountry.hsBadge,
     },
@@ -642,7 +767,7 @@ function buildFallbackDocuments(
 
   const cvMarkdown = [
     `# ${profile.fullName.toUpperCase()}`,
-    `${profile.location || 'Kenya'} • ${profile.phone} • ${profile.email}`,
+    `${cleanLocation} • ${profile.phone} • ${profile.email}`,
     '',
     `## TARGET ROLE: ${role}${company ? ` — ${company}` : ''}`,
     '',
@@ -667,7 +792,7 @@ function buildFallbackDocuments(
 
   const resumeMarkdown = [
     `# ${profile.fullName}`,
-    `**${role}** | ${profile.location || 'Kenya'} | ${profile.phone} | ${profile.email}`,
+    `**${role}** | ${cleanLocation} | ${profile.phone} | ${profile.email}`,
     '',
     '### Profile Overview',
     executiveProfile.profileOverview,
@@ -709,7 +834,8 @@ RULES:
 - UNIQUENESS REQUIREMENT: Every single generation must be completely distinct in wording, phrasing, achievement metrics, organization names (where auto-drafted), and institution choices even if the exact same job link is submitted multiple times.
 - Use the candidate's exact contact details (Full Name, Email, Phone, Location) provided below.
 - Analyze the target job posting's role, seniority, industry, and country of interest (from the job posting or candidate's Location).
-- Where the candidate did NOT supply their own Headline, Skills, Experience, or Education (marked N/A or blank), draft complete, ATS-ready, role-matched sections aligned to the job requirements — including a realistic education section using well-known, respected universities and high schools in the target country as editable placeholders (e.g., for Kenya: University of Nairobi / Kenyatta University & Alliance High School / Kenya High; for US/UK/etc.: well-known local universities/high schools in that country), and add a short 1-line note at the very bottom reminding the applicant to replace any placeholder institution/employer names with their own verified details before submitting.
+- STRICT LOCATION RULE: Deal ONLY with the exact location/address provided by the candidate (${profile.location || 'Remote'}). NEVER mention Kenya, Nairobi, or any other country/city that does not appear in the candidate's address.
+- Where the candidate did NOT supply their own Headline, Skills, Experience, or Education (marked N/A or blank), draft complete, ATS-ready, role-matched sections aligned to the job requirements — using realistic companies, universities, and high schools located in the candidate's exact given city/region/country as editable placeholders, and add a short 1-line note at the very bottom reminding the applicant to replace any placeholder institution/employer names with their own verified details before submitting.
 - Return ONLY valid JSON with keys:
   "jobTitle" (string),
   "companyName" (string),
@@ -905,7 +1031,7 @@ export async function POST(req: Request) {
       fullName: String(body?.profile?.fullName || '').trim(),
       email: String(body?.profile?.email || '').trim(),
       phone: String(body?.profile?.phone || '').trim(),
-      location: String(body?.profile?.location || 'Kenya').trim(),
+      location: String(body?.profile?.location || '').trim(),
       headline: String(body?.profile?.headline || '').trim(),
       currentOrg: String(body?.profile?.currentOrg || '').trim(),
       bio: String(body?.profile?.bio || '').trim(),
