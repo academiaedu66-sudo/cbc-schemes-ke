@@ -147,6 +147,16 @@ function escapeHtml(raw: string): string {
     .replace(/"/g, '&quot;');
 }
 
+function parseHighlightedSkills(skillsTag?: string): string[] {
+  if (!skillsTag) return [];
+  return skillsTag
+    .replace(/\band\s*\+\d+\s*skills?/gi, '')
+    .replace(/\+\d+\s*skills?/gi, '')
+    .split(/[•,|]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
 function getInitials(name: string): string {
   return (
     name
@@ -271,7 +281,16 @@ function openExecutivePdfPrint(opts: {
               <div style="font-weight:800;font-size:12.5px;color:#0f172a;">${escapeHtml(ex.title)}</div>
               <div style="font-size:11px;color:#475569;margin:2px 0 5px;">${escapeHtml(ex.company)} • ${escapeHtml(ex.employmentType)} • ${escapeHtml(ex.location)}</div>
               ${(ex.bullets || []).map((b) => `<div style="font-size:11px;color:#1e293b;margin:2px 0;line-height:1.4;">• ${escapeHtml(b)}</div>`).join('')}
-              ${ex.skillsTag ? `<div style="font-size:10.5px;font-weight:700;color:${tpl.primary};margin-top:5px;">◆ ${escapeHtml(ex.skillsTag)}</div>` : ''}
+              ${(() => {
+                const pills = parseHighlightedSkills(ex.skillsTag);
+                if (pills.length === 0) return '';
+                return `<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;">${pills
+                  .map(
+                    (sk) =>
+                      `<span style="display:inline-block;padding:2px 8px;border-radius:9999px;background:${tpl.softBg};border:1px solid ${tpl.primary}33;color:${tpl.primary};font-size:10px;font-weight:700;">${escapeHtml(sk)}</span>`
+                  )
+                  .join('')}</div>`;
+              })()}
             </div>
           </div>`
       )
@@ -1271,10 +1290,22 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
                                         <li key={bIdx}>• {b}</li>
                                       ))}
                                     </ul>
-                                    {ex.skillsTag && (
-                                      <p className="text-[10.5px] font-bold pt-0.5" style={{ color: tpl.primary }}>
-                                        ◆ {ex.skillsTag}
-                                      </p>
+                                    {parseHighlightedSkills(ex.skillsTag).length > 0 && (
+                                      <div className="flex flex-wrap gap-1.5 pt-1">
+                                        {parseHighlightedSkills(ex.skillsTag).map((sk, sIdx) => (
+                                          <span
+                                            key={sIdx}
+                                            className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold border"
+                                            style={{
+                                              background: tpl.softBg,
+                                              borderColor: `${tpl.primary}33`,
+                                              color: tpl.primary,
+                                            }}
+                                          >
+                                            {sk}
+                                          </span>
+                                        ))}
+                                      </div>
                                     )}
                                   </div>
                                 </div>

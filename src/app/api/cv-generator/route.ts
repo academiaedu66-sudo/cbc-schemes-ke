@@ -704,7 +704,7 @@ function buildFallbackDocuments(
         `Architected repeatable playbooks for ${skillsList[0]} and ${skillsList[1]}, directly supporting ${company} priorities.`,
         `Coached a ${teamSize}-member team and streamlined executive reporting to cut delivery bottlenecks.`,
       ],
-      skillsTag: `${skillsList[0]}, ${skillsList[1]} and +5 skills`,
+      skillsTag: [skillsList[0], skillsList[1], skillsList[8], skillsList[9]].filter(Boolean).join(' • '),
     },
     {
       period: startVariant.p1,
@@ -717,7 +717,7 @@ function buildFallbackDocuments(
         `Owned high-visibility ${skillsList[2]} and ${skillsList[3]} initiatives across regional operations.`,
         `Built live KPI dashboards and QA checkpoints that raised stakeholder satisfaction and repeat engagement.`,
       ],
-      skillsTag: `${skillsList[2]}, ${skillsList[3]} and +4 skills`,
+      skillsTag: [skillsList[2], skillsList[3], skillsList[10]].filter(Boolean).join(' • '),
     },
     {
       period: startVariant.p2,
@@ -730,7 +730,7 @@ function buildFallbackDocuments(
         `Delivered daily ${skillsList[4]} and ${skillsList[5]} milestones at ${pct2} accuracy under strict SLAs.`,
         `Partnered with leadership on client proposals, market audits, and process modernization.`,
       ],
-      skillsTag: `${skillsList[4]}, ${skillsList[5]} and +3 skills`,
+      skillsTag: [skillsList[4], skillsList[5], skillsList[11]].filter(Boolean).join(' • '),
     },
     {
       period: startVariant.p3,
@@ -743,7 +743,7 @@ function buildFallbackDocuments(
         `Executed foundational ${skillsList[6]} workflows, documentation, and partner onboarding.`,
         `Commended for rapid ramp-up, clear analytical reporting, and dependable team collaboration.`,
       ],
-      skillsTag: `${skillsList[6]}, ${skillsList[7]} and +3 skills`,
+      skillsTag: [skillsList[6], skillsList[7], skillsList[0]].filter(Boolean).join(' • '),
     },
   ];
 
@@ -935,7 +935,7 @@ function buildGeneralistResumeBundle(profile: CandidateProfile): {
         `Standardized SOPs, automated recurring reporting, and aligned a ${teamSize}-person hybrid team around clear weekly KPIs.`,
         `Served as the go-to problem solver for leadership, translating ambiguous business goals into actionable roadmaps.`,
       ],
-      skillsTag: `${skillsList[0]}, ${skillsList[1]} and +5 skills`,
+      skillsTag: [skillsList[0], skillsList[1], skillsList[8], skillsList[9]].filter(Boolean).join(' • '),
     },
     {
       period: dates.p1,
@@ -948,7 +948,7 @@ function buildGeneralistResumeBundle(profile: CandidateProfile): {
         `Managed key client onboarding, account health, and stakeholder communications across multiple service lines.`,
         `Built executive spreadsheets and CRM dashboards that uncovered bottlenecks and lifted customer retention.`,
       ],
-      skillsTag: `${skillsList[2]}, ${skillsList[3]} and +4 skills`,
+      skillsTag: [skillsList[2], skillsList[3], skillsList[10]].filter(Boolean).join(' • '),
     },
     {
       period: dates.p2,
@@ -961,7 +961,7 @@ function buildGeneralistResumeBundle(profile: CandidateProfile): {
         `Conducted market research, competitive benchmarking, and operational audits at ${pct2} data accuracy.`,
         `Coordinated external vendors, remote contributors, and project timelines to ensure on-budget delivery.`,
       ],
-      skillsTag: `${skillsList[4]}, ${skillsList[5]} and +4 skills`,
+      skillsTag: [skillsList[4], skillsList[5], skillsList[11]].filter(Boolean).join(' • '),
     },
     {
       period: dates.p3,
@@ -974,7 +974,7 @@ function buildGeneralistResumeBundle(profile: CandidateProfile): {
         `Supported daily administrative operations, executive scheduling, quality assurance, and frontline client inquiries.`,
         `Recognized for rapid adaptability across tools, clear written documentation, and dependable execution.`,
       ],
-      skillsTag: `${skillsList[6]}, ${skillsList[7]} and +3 skills`,
+      skillsTag: [skillsList[6], skillsList[7], skillsList[0]].filter(Boolean).join(' • '),
     },
   ];
 
@@ -1083,7 +1083,7 @@ RULES:
     "topSkills" (array of 10-12 concise skills aligned to the job description),
     "education" (array of 2 objects: university + high school in target country, { "institution": string, "degree": string, "detail": string, "badge": 2-4 uppercase letters }),
     "companies" (array of 3 organizations from the candidate's experience: { "name": string, "subtitle": string, "badge": 2-4 uppercase letters }),
-    "experience" (array of 4-5 chronological objects — MUST be at least 4 roles: { "period": string, "duration": string, "title": string, "company": string, "employmentType": string, "location": string, "bullets": array of 2-3 impact bullets aligned to the job requirements, "skillsTag": string }),
+    "experience" (array of 4-5 chronological objects — MUST be at least 4 roles: { "period": string, "duration": string, "title": string, "company": string, "employmentType": string, "location": string, "bullets": array of 2-3 impact bullets aligned to the job requirements, "skillsTag": string of 3-4 actual highlighted skill names separated by " • " — NEVER write "+3 skills" or "+5 skills" }),
     "toolsFooter" (array of 4 objects: { "category": string, "items": string })
   ).
 
