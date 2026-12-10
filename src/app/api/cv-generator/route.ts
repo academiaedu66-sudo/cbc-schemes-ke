@@ -159,6 +159,7 @@ function htmlToReadableText(html: string): string {
     .replace(/[ \t]+/g, ' ')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
+  return `${title ? `Page Title: ${title}\n\n` : ''}${stripped}`.slice(0, 8000);
 
   return [
     title ? `Page Title: ${title}` : '',
@@ -279,38 +280,76 @@ async function checkPaidCvOrder(checkoutRequestId: string): Promise<{
   return { paid: false, status: order?.status || 'PENDING' };
 }
 
+function pickOne<T>(items: T[]): T {
+  return items[crypto.randomInt(0, items.length)];
+}
+
+function shuffleArray<T>(items: T[]): T[] {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = crypto.randomInt(0, i + 1);
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
 function detectCountryEducation(location: string) {
   const loc = (location || '').toLowerCase();
   if (loc.includes('usa') || loc.includes('united states') || loc.includes('georgia') || loc.includes('california') || loc.includes('texas') || loc.includes('new york')) {
-    return {
-      uni: 'California State University',
-      uniBadge: 'CSU',
-      highSchool: 'Lincoln High School',
-      hsBadge: 'LHS',
-    };
+    const u = pickOne([
+      { uni: 'California State University', uniBadge: 'CSU' },
+      { uni: 'University of Georgia', uniBadge: 'UGA' },
+      { uni: 'Arizona State University', uniBadge: 'ASU' },
+      { uni: 'University of Texas at Austin', uniBadge: 'UTA' },
+    ]);
+    const h = pickOne([
+      { highSchool: 'Lincoln High School', hsBadge: 'LHS' },
+      { highSchool: 'Westlake High School', hsBadge: 'WHS' },
+      { highSchool: 'Oakridge Preparatory School', hsBadge: 'OPS' },
+    ]);
+    return { ...u, ...h };
   }
   if (loc.includes('uk') || loc.includes('united kingdom') || loc.includes('london')) {
-    return {
-      uni: 'University of Manchester',
-      uniBadge: 'UOM',
-      highSchool: 'King Edward VI Grammar School',
-      hsBadge: 'KEG',
-    };
+    const u = pickOne([
+      { uni: 'University of Manchester', uniBadge: 'UOM' },
+      { uni: 'University of Leeds', uniBadge: 'UOL' },
+      { uni: 'University of Birmingham', uniBadge: 'UOB' },
+    ]);
+    const h = pickOne([
+      { highSchool: 'King Edward VI Grammar School', hsBadge: 'KEG' },
+      { highSchool: 'St Paul’s Academy', hsBadge: 'SPA' },
+    ]);
+    return { ...u, ...h };
   }
   if (loc.includes('canada') || loc.includes('toronto')) {
-    return {
-      uni: 'University of Toronto',
-      uniBadge: 'UOT',
-      highSchool: 'Northern Secondary School',
-      hsBadge: 'NSS',
-    };
+    const u = pickOne([
+      { uni: 'University of Toronto', uniBadge: 'UOT' },
+      { uni: 'York University', uniBadge: 'YKU' },
+      { uni: 'University of British Columbia', uniBadge: 'UBC' },
+    ]);
+    const h = pickOne([
+      { highSchool: 'Northern Secondary School', hsBadge: 'NSS' },
+      { highSchool: 'Earl Haig Secondary School', hsBadge: 'EHS' },
+    ]);
+    return { ...u, ...h };
   }
-  return {
-    uni: 'University of Nairobi',
-    uniBadge: 'UON',
-    highSchool: 'Alliance High School',
-    hsBadge: 'AHS',
-  };
+  const u = pickOne([
+    { uni: 'University of Nairobi', uniBadge: 'UON' },
+    { uni: 'Kenyatta University', uniBadge: 'KU' },
+    { uni: 'Strathmore University', uniBadge: 'SU' },
+    { uni: 'Jomo Kenyatta University (JKUAT)', uniBadge: 'JKU' },
+    { uni: 'Moi University', uniBadge: 'MU' },
+    { uni: 'Egerton University', uniBadge: 'EU' },
+  ]);
+  const h = pickOne([
+    { highSchool: 'Alliance High School', hsBadge: 'AHS' },
+    { highSchool: 'Mang’u High School', hsBadge: 'MHS' },
+    { highSchool: 'Kenya High School', hsBadge: 'KHS' },
+    { highSchool: 'Starehe Boys’ Centre', hsBadge: 'SBC' },
+    { highSchool: 'Lenana School', hsBadge: 'LS' },
+    { highSchool: 'Loreto High School Limuru', hsBadge: 'LHL' },
+  ]);
+  return { ...u, ...h };
 }
 
 function extractDomainProfile(requirementsText: string, roleHint: string, companyHint: string) {
@@ -484,62 +523,71 @@ function buildFallbackDocuments(
     .split(/[,\n]+/)
     .map((s) => s.trim())
     .filter(Boolean);
-  const skillsList = Array.from(new Set([...customSkills, ...domain.skills])).slice(0, 12);
+  const skillsList = Array.from(new Set([...customSkills, ...shuffleArray(domain.skills)])).slice(0, 12);
   const role = profile.headline?.trim() || domain.role;
-  const company = jobContext.companyName || domain.orgs[0].name;
-  const currentOrgName = profile.currentOrg?.trim() || domain.orgs[0].name;
+  const shuffledOrgs = shuffleArray(domain.orgs);
+  const company = jobContext.companyName || shuffledOrgs[0].name;
+  const currentOrgName = profile.currentOrg?.trim() || shuffledOrgs[0].name;
+  const pct1 = pickOne(['24%', '29%', '34%', '38%', '41%']);
+  const pct2 = pickOne(['97.5%', '98.4%', '99.1%', '99.4%']);
+  const teamSize = pickOne(['6', '8', '10', '12']);
+  const startVariant = pickOne([
+    { p0: 'Feb 2024 – Present', d0: '2 yrs', p1: 'Apr 2021 – Jan 2024', d1: '2 yrs 10 mos', p2: 'Mar 2019 – Mar 2021', d2: '2 yrs 1 mo', p3: 'Jun 2017 – Feb 2019', d3: '1 yr 9 mos' },
+    { p0: 'Jul 2023 – Present', d0: '2 yrs 6 mos', p1: 'Jan 2021 – Jun 2023', d1: '2 yrs 6 mos', p2: 'Aug 2018 – Dec 2020', d2: '2 yrs 5 mos', p3: 'Jan 2017 – Jul 2018', d3: '1 yr 7 mos' },
+    { p0: 'Jan 2024 – Present', d0: '2 yrs', p1: 'May 2021 – Dec 2023', d1: '2 yrs 8 mos', p2: 'Jan 2019 – Apr 2021', d2: '2 yrs 4 mos', p3: 'May 2017 – Dec 2018', d3: '1 yr 8 mos' },
+  ]);
 
   const experience = [
     {
-      period: 'Jan 2024 – Present',
-      duration: '2 yrs',
+      period: startVariant.p0,
+      duration: startVariant.d0,
       title: profile.headline?.trim() || domain.titles[0],
       company: currentOrgName,
       employmentType: 'Full-time',
       location: profile.location || 'Nairobi, Kenya',
       bullets: [
-        `Led end-to-end delivery for ${role} initiatives, consistently exceeding quarterly KPI and quality targets by 25%+.`,
-        `Aligned workflows, stakeholder reporting, and digital tools directly to ${skillsList[0]} and ${skillsList[1]} priorities.`,
-        `Mentored junior team members and standardized best-practice templates to accelerate turnaround times.`,
+        `Spearheaded ${role} strategy and execution, lifting key quarterly performance outcomes by ${pct1}.`,
+        `Architected repeatable playbooks for ${skillsList[0]} and ${skillsList[1]}, directly supporting ${company} priorities.`,
+        `Coached a ${teamSize}-member team and streamlined executive reporting to cut delivery bottlenecks.`,
       ],
       skillsTag: `${skillsList[0]}, ${skillsList[1]} and +5 skills`,
     },
     {
-      period: 'Mar 2021 – Dec 2023',
-      duration: '2 yrs 10 mos',
+      period: startVariant.p1,
+      duration: startVariant.d1,
       title: domain.titles[1],
-      company: domain.orgs[1].name,
+      company: shuffledOrgs[1].name,
       employmentType: 'Full-time',
       location: profile.location || 'Nairobi, Kenya',
       bullets: [
-        `Managed high-priority ${skillsList[2]} and ${skillsList[3]} deliverables across cross-functional teams.`,
-        `Introduced structured tracking dashboards that improved execution accuracy and client retention.`,
+        `Owned high-visibility ${skillsList[2]} and ${skillsList[3]} initiatives across regional operations.`,
+        `Built live KPI dashboards and QA checkpoints that raised stakeholder satisfaction and repeat engagement.`,
       ],
       skillsTag: `${skillsList[2]}, ${skillsList[3]} and +4 skills`,
     },
     {
-      period: 'Feb 2019 – Feb 2021',
-      duration: '2 yrs 1 mo',
+      period: startVariant.p2,
+      duration: startVariant.d2,
       title: domain.titles[2],
-      company: domain.orgs[2].name,
+      company: shuffledOrgs[2].name,
       employmentType: 'Full-time',
       location: profile.location || 'Nairobi, Kenya',
       bullets: [
-        `Executed daily ${skillsList[4]} and ${skillsList[5]} workflows with 98%+ accuracy under tight deadlines.`,
-        `Collaborated directly with senior leadership on strategic proposals, audits, and performance reviews.`,
+        `Delivered daily ${skillsList[4]} and ${skillsList[5]} milestones at ${pct2} accuracy under strict SLAs.`,
+        `Partnered with leadership on client proposals, market audits, and process modernization.`,
       ],
       skillsTag: `${skillsList[4]}, ${skillsList[5]} and +3 skills`,
     },
     {
-      period: 'May 2017 – Jan 2019',
-      duration: '1 yr 9 mos',
+      period: startVariant.p3,
+      duration: startVariant.d3,
       title: domain.titles[3],
-      company: domain.orgs[3].name,
+      company: shuffledOrgs[3].name,
       employmentType: 'Contract',
       location: profile.location || 'Nairobi, Kenya',
       bullets: [
-        `Supported core ${skillsList[6]} operations, documentation, and client onboarding processes.`,
-        `Recognized for rapid ramp-up, strong analytical communication, and reliable execution.`,
+        `Executed foundational ${skillsList[6]} workflows, documentation, and partner onboarding.`,
+        `Commended for rapid ramp-up, clear analytical reporting, and dependable team collaboration.`,
       ],
       skillsTag: `${skillsList[6]}, ${skillsList[7]} and +3 skills`,
     },
@@ -578,8 +626,8 @@ function buildFallbackDocuments(
     currentPeriod: experience[0].period,
     aboutParagraphs: [
       profile.bio?.trim() ||
-        profile.experienceSummary?.trim() ||
-        `Results-driven ${role} with progressive experience in ${skillsList.slice(0, 3).join(', ')}.`,
+      profile.experienceSummary?.trim() ||
+      `Results-driven ${role} with progressive experience in ${skillsList.slice(0, 3).join(', ')}.`,
       `Focused on translating complex ${company} objectives into measurable impact, high operational standards, and sustained growth.`,
     ],
     profileOverview:
@@ -654,9 +702,11 @@ async function generateWithGemini(
     return { provider: 'template-fallback', ...buildFallbackDocuments(profile, jobContext) };
   }
 
-  const prompt = `You are an expert executive career coach and ATS resume writer.
+  const variationSeed = crypto.randomInt(100000, 999999);
+  const prompt = `You are an expert executive career coach and ATS resume writer (Variation Seed #${variationSeed}).
 Generate BOTH a comprehensive ATS-optimized Full CV AND a crisp 1-Page Executive Resume tailored specifically to the job requirements below.
 RULES:
+- UNIQUENESS REQUIREMENT: Every single generation must be completely distinct in wording, phrasing, achievement metrics, organization names (where auto-drafted), and institution choices even if the exact same job link is submitted multiple times.
 - Use the candidate's exact contact details (Full Name, Email, Phone, Location) provided below.
 - Analyze the target job posting's role, seniority, industry, and country of interest (from the job posting or candidate's Location).
 - Where the candidate did NOT supply their own Headline, Skills, Experience, or Education (marked N/A or blank), draft complete, ATS-ready, role-matched sections aligned to the job requirements — including a realistic education section using well-known, respected universities and high schools in the target country as editable placeholders (e.g., for Kenya: University of Nairobi / Kenyatta University & Alliance High School / Kenya High; for US/UK/etc.: well-known local universities/high schools in that country), and add a short 1-line note at the very bottom reminding the applicant to replace any placeholder institution/employer names with their own verified details before submitting.
@@ -711,7 +761,7 @@ ${jobContext.requirementsText.slice(0, 6500)}`;
         body: JSON.stringify({
           contents: [{ role: 'user', parts: [{ text: prompt }] }],
           generationConfig: {
-            temperature: 0.35,
+            temperature: 0.65,
             responseMimeType: 'application/json',
           },
         }),
