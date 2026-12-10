@@ -18,10 +18,34 @@ export interface CandidateProfile {
   phone: string;
   location: string;
   headline?: string;
+  currentOrg?: string;
+  bio?: string;
   experienceSummary?: string;
   skills?: string;
   education?: string;
   baseResumeText?: string;
+}
+
+export interface ExecutiveResumeProfile {
+  headline: string;
+  currentRoleTitle: string;
+  currentOrg: string;
+  currentPeriod: string;
+  aboutParagraphs: string[];
+  profileOverview: string;
+  topSkills: string[];
+  education: Array<{ institution: string; degree: string; detail: string; badge: string }>;
+  experience: Array<{
+    period: string;
+    duration: string;
+    title: string;
+    company: string;
+    employmentType: string;
+    location: string;
+    bullets: string[];
+    skillsTag: string;
+  }>;
+  toolsFooter: Array<{ category: string; items: string }>;
 }
 
 interface AdminSideHustlesStore {
@@ -255,6 +279,57 @@ function buildFallbackDocuments(
     profile.education?.trim() || 'Relevant Degree / Diploma & Certifications',
   ].join('\n');
 
+  const executiveProfile: ExecutiveResumeProfile = {
+    headline: profile.headline?.trim() || role,
+    currentRoleTitle: profile.headline?.trim() || role,
+    currentOrg: profile.currentOrg?.trim() || company,
+    currentPeriod: '2024 – Present',
+    aboutParagraphs: [
+      profile.bio?.trim() ||
+        profile.experienceSummary?.trim() ||
+        `Results-driven ${profile.headline || role} applying for ${role}${company ? ` at ${company}` : ''}.`,
+      `Focused on high-accuracy execution, measurable outcomes, and clear stakeholder communication.`,
+    ],
+    profileOverview:
+      profile.experienceSummary?.trim() ||
+      `Seasoned ${profile.headline || role} combining strategic execution, analytical rigor, and modern digital tools to deliver immediate impact.`,
+    topSkills: skillsList.slice(0, 10),
+    education: [
+      {
+        institution: profile.education?.trim() || 'University of Nairobi',
+        degree: `Relevant Academic & Professional Credentials`,
+        detail: `Focus: ${role} & Applied Competencies`,
+        badge: (profile.education?.trim() || 'UON')
+          .split(/\s+/)
+          .map((w) => w[0])
+          .join('')
+          .slice(0, 3)
+          .toUpperCase(),
+      },
+    ],
+    experience: [
+      {
+        period: '2024 – Present',
+        duration: 'Current',
+        title: profile.headline?.trim() || role,
+        company: profile.currentOrg?.trim() || 'Independent / Advisory Practice',
+        employmentType: 'Full-time',
+        location: profile.location || 'Kenya',
+        bullets: [
+          `Delivered end-to-end projects aligned with ${role} KPIs and quality standards.`,
+          `Collaborated across cross-functional teams to improve operational turnaround and client satisfaction.`,
+        ],
+        skillsTag: skillsList.slice(0, 4).join(', '),
+      },
+    ],
+    toolsFooter: [
+      { category: 'Core Expertise', items: skillsList.slice(0, 4).join(', ') },
+      { category: 'Operations & Delivery', items: 'Project Planning, Reporting, Quality Assurance' },
+      { category: 'Digital Tools', items: 'Google Workspace, Microsoft Office, CRM & Analytics' },
+      { category: 'Communication', items: 'Stakeholder Management, Presentations, Client Success' },
+    ],
+  };
+
   return {
     jobTitle: role,
     companyName: company,
@@ -262,6 +337,7 @@ function buildFallbackDocuments(
     cvMarkdown,
     resumeMarkdown,
     coverPitch: `Dear ${company} Hiring Team,\n\nI am excited to apply for the ${role} position${jobContext.jobUrl ? ` (${jobContext.jobUrl})` : ''}. With my background in ${skillsList.slice(0, 3).join(', ')}, I am confident I can contribute immediately.\n\nBest regards,\n${profile.fullName}\n${profile.phone} | ${profile.email}`,
+    executiveProfile,
   };
 }
 
@@ -286,14 +362,28 @@ RULES:
   "keyRequirementsMatched" (array of 4-8 concise strings),
   "cvMarkdown" (string, full structured Markdown CV),
   "resumeMarkdown" (string, concise 1-page Markdown Resume),
-  "coverPitch" (string, 3-5 sentence tailored application message).
+  "coverPitch" (string, 3-5 sentence tailored application message),
+  "executiveProfile" (object matching a sleek 2-column executive infographic resume with keys:
+    "headline" (string),
+    "currentRoleTitle" (string),
+    "currentOrg" (string),
+    "currentPeriod" (string, e.g. "Jan 2024 – Present"),
+    "aboutParagraphs" (array of 2 concise paragraphs),
+    "profileOverview" (string, 2-3 sentences for highlight box),
+    "topSkills" (array of 8-12 concise skills),
+    "education" (array of 1-2 objects: { "institution": string, "degree": string, "detail": string, "badge": 2-4 uppercase letters }),
+    "experience" (array of 3-5 chronological objects: { "period": string, "duration": string, "title": string, "company": string, "employmentType": string, "location": string, "bullets": array of 2-3 impact bullets, "skillsTag": string }),
+    "toolsFooter" (array of 4 objects: { "category": string, "items": string })
+  ).
 
-CANDIDATE CONTACT & BACKGROUND:
+CANDIDATE CONTACT & PROFILE INFORMATION:
 - Full Name: ${profile.fullName}
 - Email: ${profile.email}
 - Phone: ${profile.phone}
 - Location: ${profile.location}
-- Headline: ${profile.headline || 'N/A'}
+- Headline / Current Role: ${profile.headline || 'N/A'}
+- Current Organization: ${profile.currentOrg || 'N/A'}
+- Personal Bio / About: ${profile.bio || 'N/A'}
 - Skills: ${profile.skills || 'N/A'}
 - Education: ${profile.education || 'N/A'}
 - Experience Summary: ${profile.experienceSummary || 'N/A'}
@@ -333,6 +423,7 @@ ${jobContext.requirementsText.slice(0, 6500)}`;
     if (!parsed?.cvMarkdown || !parsed?.resumeMarkdown) {
       return { provider: 'template-fallback', ...buildFallbackDocuments(profile, jobContext) };
     }
+    const fallback = buildFallbackDocuments(profile, jobContext);
     return {
       provider: 'gemini-2.5-flash',
       jobTitle: String(parsed.jobTitle || jobContext.roleTitle || 'Target Role'),
@@ -343,6 +434,10 @@ ${jobContext.requirementsText.slice(0, 6500)}`;
       cvMarkdown: String(parsed.cvMarkdown),
       resumeMarkdown: String(parsed.resumeMarkdown),
       coverPitch: String(parsed.coverPitch || ''),
+      executiveProfile:
+        parsed.executiveProfile && typeof parsed.executiveProfile === 'object'
+          ? { ...fallback.executiveProfile, ...parsed.executiveProfile }
+          : fallback.executiveProfile,
     };
   } catch {
     return { provider: 'template-fallback', ...buildFallbackDocuments(profile, jobContext) };
@@ -457,6 +552,8 @@ export async function POST(req: Request) {
       phone: String(body?.profile?.phone || '').trim(),
       location: String(body?.profile?.location || 'Kenya').trim(),
       headline: String(body?.profile?.headline || '').trim(),
+      currentOrg: String(body?.profile?.currentOrg || '').trim(),
+      bio: String(body?.profile?.bio || '').trim(),
       experienceSummary: String(body?.profile?.experienceSummary || '').trim(),
       skills: String(body?.profile?.skills || '').trim(),
       education: String(body?.profile?.education || '').trim(),

@@ -2,19 +2,47 @@
 
 import React, { useEffect, useState } from 'react';
 import {
+  Briefcase,
+  Camera,
   CheckCircle2,
   Copy,
   Download,
   FileText,
+  GraduationCap,
   Link2,
   Loader2,
   Lock,
   Printer,
+  ShieldCheck,
   Smartphone,
   Sparkles,
+  Star,
+  User,
   X,
 } from 'lucide-react';
 import { formatCvPromoRemaining, isCvFreePromoActive } from '@/lib/cv-promo';
+
+interface ExecutiveResumeProfile {
+  headline: string;
+  currentRoleTitle: string;
+  currentOrg: string;
+  currentPeriod: string;
+  aboutParagraphs: string[];
+  profileOverview: string;
+  topSkills: string[];
+  education: Array<{ institution: string; degree: string; detail: string; badge: string }>;
+  experience: Array<{
+    period: string;
+    duration: string;
+    title: string;
+    company: string;
+    employmentType: string;
+    location: string;
+    bullets: string[];
+    skillsTag: string;
+  }>;
+  toolsFooter: Array<{ category: string; items: string }>;
+}
 
 interface PreviewBundle {
   previewId: string;
@@ -32,6 +60,27 @@ interface FullBundle {
   cvMarkdown: string;
   resumeMarkdown: string;
   coverPitch: string;
+  executiveProfile?: ExecutiveResumeProfile;
+}
+
+function escapeHtml(raw: string): string {
+  return String(raw || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function getInitials(name: string): string {
+  return (
+    name
+      .trim()
+      .split(/\s+/)
+      .map((w) => w[0])
+      .join('')
+      .slice(0, 2)
+      .toUpperCase() || 'CV'
+  );
 }
 
 function renderColouredMarkdown(md: string) {
@@ -40,7 +89,7 @@ function renderColouredMarkdown(md: string) {
     if (!trimmed) return <div key={idx} className="h-2" />;
     if (trimmed.startsWith('# ')) {
       return (
-        <h2 key={idx} className="text-lg font-black text-indigo-900 tracking-tight border-b-2 border-indigo-500 pb-1">
+        <h2 key={idx} className="text-lg font-black text-[#0b2c54] tracking-tight border-b-2 border-[#0b2c54] pb-1">
           {trimmed.slice(2)}
         </h2>
       );
@@ -50,7 +99,7 @@ function renderColouredMarkdown(md: string) {
       return (
         <h3
           key={idx}
-          className="text-xs font-black uppercase tracking-wider text-emerald-800 bg-emerald-50 border-l-4 border-emerald-500 px-2.5 py-1 rounded-r-md mt-2"
+          className="text-xs font-black uppercase tracking-wider text-[#0b2c54] bg-[#eef4fb] border-l-4 border-[#0b2c54] px-2.5 py-1 rounded-r-md mt-2"
         >
           {heading}
         </h3>
@@ -59,7 +108,7 @@ function renderColouredMarkdown(md: string) {
     if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
       return (
         <div key={idx} className="flex items-start gap-2 text-xs text-slate-800 pl-1">
-          <span className="text-indigo-600 font-black mt-0.5">•</span>
+          <span className="text-[#0b2c54] font-black mt-0.5">✓</span>
           <span>{trimmed.slice(2).replace(/\*\*/g, '')}</span>
         </div>
       );
@@ -72,55 +121,174 @@ function renderColouredMarkdown(md: string) {
   });
 }
 
-function openColouredPdfPrint(title: string, candidateName: string, contactLine: string, markdown: string) {
-  const win = window.open('', '_blank', 'width=900,height=1050');
+function openExecutivePdfPrint(opts: {
+  fullName: string;
+  email: string;
+  phone: string;
+  location: string;
+  photoDataUrl: string;
+  exec?: ExecutiveResumeProfile;
+  fallbackTitle: string;
+  fallbackMarkdown: string;
+}) {
+  const win = window.open('', '_blank', 'width=960,height=1150');
   if (!win) {
     window.print();
     return;
   }
-  const htmlLines = markdown
-    .split('\n')
-    .map((line) => {
-      const t = line.trim();
-      if (!t) return '<div style="height:8px"></div>';
-      if (t.startsWith('# ')) return `<h1 style="margin:0 0 6px;font-size:22px;color:#1e1b4b;">${t.slice(2)}</h1>`;
-      if (t.startsWith('## ') || t.startsWith('### ')) {
-        return `<h2 style="margin:14px 0 6px;padding:5px 10px;background:#ecfdf5;border-left:4px solid #059669;color:#065f46;font-size:12px;text-transform:uppercase;letter-spacing:0.06em;">${t.replace(/^#{2,3}\s+/, '')}</h2>`;
-      }
-      if (t.startsWith('- ') || t.startsWith('* ')) {
-        return `<div style="display:flex;gap:8px;margin:3px 0;font-size:12.5px;color:#1e293b;"><span style="color:#4f46e5;font-weight:900;">•</span><span>${t.slice(2).replace(/\*\*/g, '')}</span></div>`;
-      }
-      return `<p style="margin:4px 0;font-size:12.5px;line-height:1.55;color:#334155;">${t.replace(/\*\*/g, '')}</p>`;
-    })
-    .join('');
 
-  win.document.write(`<!doctype html>
+  const { fullName, email, phone, location, photoDataUrl, exec } = opts;
+  const initials = escapeHtml(getInitials(fullName));
+  const avatarHtml = photoDataUrl
+    ? `<img src="${photoDataUrl}" alt="${escapeHtml(fullName)}" style="width:112px;height:112px;border-radius:9999px;object-fit:cover;border:4px solid #ffffff;box-shadow:0 4px 12px rgba(0,0,0,0.3);" />`
+    : `<div style="width:112px;height:112px;border-radius:9999px;background:#1e4a80;border:4px solid #ffffff;color:#fff;display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:900;">${initials}</div>`;
+
+  if (exec) {
+    const orgBadge = escapeHtml(getInitials(exec.currentOrg || 'CO'));
+    const skillsHtml = (exec.topSkills || [])
+      .map(
+        (s) =>
+          `<div style="display:flex;align-items:flex-start;gap:7px;margin:5px 0;font-size:11.5px;color:#1e293b;"><span style="display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:9999px;background:#0b2c54;color:#fff;font-size:9px;font-weight:900;flex-shrink:0;margin-top:1px;">✓</span><span>${escapeHtml(s)}</span></div>`
+      )
+      .join('');
+
+    const eduHtml = (exec.education || [])
+      .map(
+        (ed) =>
+          `<div style="display:flex;gap:10px;margin:10px 0;align-items:flex-start;">
+            <div style="min-width:42px;height:36px;border-radius:8px;background:#eef4fb;color:#0b2c54;font-weight:900;font-size:11px;display:flex;align-items:center;justify-content:center;">${escapeHtml(ed.badge || 'EDU')}</div>
+            <div>
+              <div style="font-weight:800;font-size:12px;color:#0f172a;">${escapeHtml(ed.institution)}</div>
+              <div style="font-size:11px;color:#334155;margin-top:2px;">${escapeHtml(ed.degree)}</div>
+              <div style="font-size:10.5px;color:#64748b;margin-top:1px;">${escapeHtml(ed.detail)}</div>
+            </div>
+          </div>`
+      )
+      .join('');
+
+    const expHtml = (exec.experience || [])
+      .map(
+        (ex) =>
+          `<div style="display:grid;grid-template-columns:86px 40px 1fr;gap:10px;padding:10px 0;border-bottom:1px solid #e2e8f0;">
+            <div style="font-size:10.5px;color:#0b2c54;font-weight:700;line-height:1.35;">${escapeHtml(ex.period)}<div style="color:#64748b;font-weight:500;">(${escapeHtml(ex.duration)})</div></div>
+            <div style="width:36px;height:36px;border-radius:8px;background:#eef4fb;border:1px solid #cbd5e1;color:#0b2c54;font-weight:900;font-size:11px;display:flex;align-items:center;justify-content:center;">${escapeHtml(getInitials(ex.company))}</div>
+            <div>
+              <div style="font-weight:800;font-size:12.5px;color:#0f172a;">${escapeHtml(ex.title)}</div>
+              <div style="font-size:11px;color:#475569;margin:2px 0 5px;">${escapeHtml(ex.company)} • ${escapeHtml(ex.employmentType)} • ${escapeHtml(ex.location)}</div>
+              ${(ex.bullets || []).map((b) => `<div style="font-size:11px;color:#1e293b;margin:2px 0;line-height:1.4;">• ${escapeHtml(b)}</div>`).join('')}
+              ${ex.skillsTag ? `<div style="font-size:10.5px;font-weight:700;color:#0b2c54;margin-top:5px;">◆ ${escapeHtml(ex.skillsTag)}</div>` : ''}
+            </div>
+          </div>`
+      )
+      .join('');
+
+    const footerHtml = (exec.toolsFooter || [])
+      .map(
+        (f) =>
+          `<div><div style="font-weight:800;font-size:11px;color:#0b2c54;margin-bottom:3px;">${escapeHtml(f.category)}</div><div style="font-size:10.5px;color:#475569;line-height:1.4;">${escapeHtml(f.items)}</div></div>`
+      )
+      .join('');
+
+    win.document.write(`<!doctype html>
 <html>
 <head>
   <meta charset="utf-8" />
-  <title>${candidateName} - ${title}</title>
+  <title>${escapeHtml(fullName)} — Executive Resume</title>
   <style>
     * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-    body { font-family: 'Segoe UI', Arial, sans-serif; margin: 0; padding: 24px; background: #f8fafc; }
-    .sheet { max-width: 820px; margin: 0 auto; background: #fff; border-radius: 14px; overflow: hidden; border: 1px solid #cbd5e1; }
-    .banner { background: linear-gradient(135deg, #312e81 0%, #065f46 100%); color: #fff; padding: 22px 28px; }
-    .banner h1 { margin: 0; font-size: 22px; letter-spacing: 0.02em; }
-    .banner p { margin: 6px 0 0; font-size: 12px; color: #d1fae5; }
-    .content { padding: 22px 28px; }
-    @media print { body { background: #fff; padding: 0; } .sheet { border: none; } }
+    body { font-family: 'Segoe UI', Arial, sans-serif; margin: 0; padding: 18px; background: #e2e8f0; color: #0f172a; }
+    .page { max-width: 860px; margin: 0 auto; background: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 12px 32px rgba(15,23,42,0.18); }
+    .banner { background: linear-gradient(135deg, #062142 0%, #0d3666 100%); color: #ffffff; padding: 24px 28px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+    .banner-left { display: flex; align-items: center; gap: 18px; }
+    .body { display: grid; grid-template-columns: 34% 66%; }
+    .left { padding: 22px 20px 22px 26px; border-right: 1px solid #e2e8f0; }
+    .right { padding: 22px 26px 22px 22px; }
+    .sec-title { display: flex; align-items: center; gap: 8px; font-weight: 900; font-size: 12px; letter-spacing: 0.05em; color: #0b2c54; text-transform: uppercase; margin: 16px 0 8px; }
+    .sec-title:first-child { margin-top: 0; }
+    .sec-dot { width: 22px; height: 22px; border-radius: 9999px; background: #0b2c54; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; }
+    .overview-box { margin-top: 16px; background: #eef4fb; border-radius: 10px; padding: 12px 14px; font-size: 11px; line-height: 1.5; color: #1e293b; }
+    .footer { border-top: 1px solid #e2e8f0; background: #f8fafc; padding: 16px 26px; display: grid; grid-template-columns: 140px repeat(4, 1fr); gap: 14px; align-items: start; }
+    @media print { body { background: #fff; padding: 0; } .page { box-shadow: none; border-radius: 0; } }
   </style>
 </head>
 <body>
-  <div class="sheet">
+  <div class="page">
     <div class="banner">
-      <h1>${candidateName}</h1>
-      <p>${contactLine}</p>
+      <div class="banner-left">
+        ${avatarHtml}
+        <div>
+          <div style="font-size:28px;font-weight:900;letter-spacing:-0.01em;">${escapeHtml(fullName)} <span style="font-size:16px;color:#93c5fd;">✔</span></div>
+          <div style="font-size:14px;color:#dbeafe;font-weight:600;margin-top:2px;">${escapeHtml(exec.headline)}</div>
+          <div style="font-size:11.5px;color:#bfdbfe;margin-top:6px;">${escapeHtml(exec.currentOrg)} • ${escapeHtml(location)}</div>
+          <div style="font-size:11px;color:#93c5fd;margin-top:3px;">${escapeHtml(phone)} • ${escapeHtml(email)}</div>
+        </div>
+      </div>
+      <div style="min-width:210px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:10px;padding:12px 14px;">
+        <div style="font-size:10px;letter-spacing:0.08em;color:#93c5fd;font-weight:800;margin-bottom:6px;">CURRENT ROLE</div>
+        <div style="display:flex;gap:10px;align-items:center;">
+          <div style="width:42px;height:42px;border-radius:8px;background:#fff;color:#0b2c54;font-weight:900;font-size:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">${orgBadge}</div>
+          <div>
+            <div style="font-size:12.5px;font-weight:800;color:#fff;line-height:1.25;">${escapeHtml(exec.currentRoleTitle)}</div>
+            <div style="font-size:11px;color:#dbeafe;margin-top:2px;">${escapeHtml(exec.currentOrg)}</div>
+            <div style="font-size:10px;color:#93c5fd;margin-top:1px;">${escapeHtml(exec.currentPeriod)}</div>
+          </div>
+        </div>
+      </div>
     </div>
-    <div class="content">${htmlLines}</div>
+
+    <div class="body">
+      <div class="left">
+        <div class="sec-title"><span class="sec-dot">👤</span> ABOUT</div>
+        ${(exec.aboutParagraphs || []).map((p) => `<p style="font-size:11.5px;line-height:1.5;color:#334155;margin:6px 0;">${escapeHtml(p)}</p>`).join('')}
+
+        <div class="sec-title"><span class="sec-dot">⚙</span> TOP SKILLS &amp; EXPERTISE</div>
+        ${skillsHtml}
+
+        <div class="sec-title"><span class="sec-dot">🎓</span> EDUCATION</div>
+        ${eduHtml}
+
+        <div class="overview-box">
+          <div style="font-weight:900;font-size:11px;color:#0b2c54;margin-bottom:4px;">★ PROFILE OVERVIEW</div>
+          ${escapeHtml(exec.profileOverview)}
+        </div>
+      </div>
+
+      <div class="right">
+        <div class="sec-title"><span class="sec-dot">💼</span> PROFESSIONAL EXPERIENCE (${(exec.experience || []).length})</div>
+        ${expHtml}
+      </div>
+    </div>
+
+    <div class="footer">
+      <div class="sec-title" style="margin:0;"><span class="sec-dot">💻</span> TOOLS &amp; STACK</div>
+      ${footerHtml}
+    </div>
   </div>
   <script>setTimeout(() => { window.print(); }, 350);</script>
 </body>
 </html>`);
+    win.document.close();
+    return;
+  }
+
+  // Fallback markdown coloured PDF
+  const htmlLines = opts.fallbackMarkdown
+    .split('\n')
+    .map((line) => {
+      const t = line.trim();
+      if (!t) return '<div style="height:8px"></div>';
+      if (t.startsWith('# ')) return `<h1 style="margin:0 0 6px;font-size:22px;color:#0b2c54;">${escapeHtml(t.slice(2))}</h1>`;
+      if (t.startsWith('## ') || t.startsWith('### ')) {
+        return `<h2 style="margin:14px 0 6px;padding:5px 10px;background:#eef4fb;border-left:4px solid #0b2c54;color:#0b2c54;font-size:12px;text-transform:uppercase;">${escapeHtml(t.replace(/^#{2,3}\s+/, ''))}</h2>`;
+      }
+      if (t.startsWith('- ') || t.startsWith('* ')) {
+        return `<div style="display:flex;gap:8px;margin:3px 0;font-size:12px;color:#1e293b;"><span style="color:#0b2c54;font-weight:900;">✓</span><span>${escapeHtml(t.slice(2).replace(/\*\*/g, ''))}</span></div>`;
+      }
+      return `<p style="margin:4px 0;font-size:12px;line-height:1.55;color:#334155;">${escapeHtml(t.replace(/\*\*/g, ''))}</p>`;
+    })
+    .join('');
+
+  win.document.write(`<!doctype html><html><head><meta charset="utf-8" /><title>${escapeHtml(fullName)} - ${escapeHtml(opts.fallbackTitle)}</title><style>*{box-sizing:border-box;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}body{font-family:'Segoe UI',Arial,sans-serif;margin:0;padding:24px;background:#f8fafc;}.sheet{max-width:820px;margin:0 auto;background:#fff;border-radius:12px;overflow:hidden;border:1px solid #cbd5e1;}.banner{background:#0b2c54;color:#fff;padding:22px 28px;display:flex;align-items:center;gap:16px;}.content{padding:22px 28px;}</style></head><body><div class="sheet"><div class="banner">${avatarHtml}<div><h1 style="margin:0;font-size:22px;">${escapeHtml(fullName)}</h1><p style="margin:4px 0 0;font-size:12px;color:#bfdbfe;">${escapeHtml(location)} • ${escapeHtml(phone)} • ${escapeHtml(email)}</p></div></div><div class="content">${htmlLines}</div></div><script>setTimeout(()=>window.print(),350);</script></body></html>`);
   win.document.close();
 }
 
@@ -133,6 +301,9 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
   const [phone, setPhone] = useState('');
   const [location, setLocation] = useState('Nairobi, Kenya');
   const [headline, setHeadline] = useState('');
+  const [currentOrg, setCurrentOrg] = useState('');
+  const [bio, setBio] = useState('');
+  const [photoDataUrl, setPhotoDataUrl] = useState('');
   const [skills, setSkills] = useState('');
   const [education, setEducation] = useState('');
   const [experienceSummary, setExperienceSummary] = useState('');
@@ -144,7 +315,7 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
   const [checkoutRequestId, setCheckoutRequestId] = useState('');
   const [statusMsg, setStatusMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
-  const [activeDoc, setActiveDoc] = useState<'CV' | 'RESUME' | 'PITCH'>('CV');
+  const [activeDoc, setActiveDoc] = useState<'EXECUTIVE' | 'CV' | 'RESUME' | 'PITCH'>('EXECUTIVE');
   const [copiedDoc, setCopiedDoc] = useState('');
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
 
@@ -155,6 +326,22 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
 
   const freePromo = isCvFreePromoActive(nowMs);
   const promoLeft = formatCvPromoRemaining(nowMs);
+
+  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 4 * 1024 * 1024) {
+      setErrorMsg('Please choose a profile photo under 4 MB.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setPhotoDataUrl(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
 
   const unlockFullPdf = async (paidCheckoutId: string) => {
     if (!preview) return;
@@ -175,6 +362,7 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
         return;
       }
       setBundle(data);
+      setActiveDoc(data?.executiveProfile ? 'EXECUTIVE' : 'CV');
       setStep('DONE');
       setStatusMsg('');
       setErrorMsg('');
@@ -247,6 +435,8 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
             phone: phone.trim(),
             location: location.trim(),
             headline: headline.trim(),
+            currentOrg: currentOrg.trim(),
+            bio: bio.trim(),
             skills: skills.trim(),
             education: education.trim(),
             experienceSummary: experienceSummary.trim(),
@@ -260,10 +450,12 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
       }
       if (data?.unlocked && data?.cvMarkdown && data?.resumeMarkdown) {
         setBundle(data);
+        setActiveDoc(data?.executiveProfile ? 'EXECUTIVE' : 'CV');
         setStep('DONE');
         return;
       }
       setPreview(data);
+      setActiveDoc('CV');
       setStep('PREVIEW');
     } catch {
       setErrorMsg('Network error reading job link.');
@@ -284,7 +476,7 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
           phoneNumber: phone.trim(),
           serviceType: 'CV_RESUME_GENERATOR',
           buyerName: fullName.trim(),
-          bookTitle: `Coloured CV & Resume PDF (${fullName.trim()}) — KSh 1,500`,
+          bookTitle: `Coloured Executive CV & Resume PDF (${fullName.trim()}) — KSh 1,500`,
         }),
       });
       const data = await res.json();
@@ -313,31 +505,31 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
         }}
         className={
           compact
-            ? 'inline-flex items-center gap-2 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-black text-xs px-4 py-2.5 rounded-xl shadow-sm transition cursor-pointer'
-            : 'w-full sm:w-auto inline-flex items-center justify-center gap-2.5 bg-gradient-to-r from-indigo-600 via-purple-600 to-fuchsia-600 hover:from-indigo-700 hover:via-purple-700 hover:to-fuchsia-700 text-white font-black text-sm px-5 py-3.5 rounded-2xl shadow-lg transition cursor-pointer'
+            ? 'inline-flex items-center gap-2 bg-gradient-to-r from-[#0b2c54] to-indigo-700 hover:from-[#08203f] hover:to-indigo-800 text-white font-black text-xs px-4 py-2.5 rounded-xl shadow-sm transition cursor-pointer'
+            : 'w-full sm:w-auto inline-flex items-center justify-center gap-2.5 bg-gradient-to-r from-[#0b2c54] via-indigo-700 to-emerald-700 hover:from-[#08203f] hover:via-indigo-800 hover:to-emerald-800 text-white font-black text-sm px-5 py-3.5 rounded-2xl shadow-lg transition cursor-pointer'
         }
       >
         <Sparkles className="w-4 h-4 shrink-0" />
         <span suppressHydrationWarning>
           {freePromo
-            ? 'Paste Job Link → Generate Best CV & Resume (FREE Today — 24h Offer)'
+            ? 'Paste Job Link → Generate Executive CV & Resume (FREE Today — 24h Offer)'
             : 'Paste Job Link → Generate Best CV & Resume (KSh 1,500)'}
         </span>
       </button>
 
       {open && (
-        <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
-          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl max-h-[92vh] overflow-y-auto text-slate-900">
-            <div className="sticky top-0 z-10 bg-gradient-to-r from-indigo-700 via-purple-700 to-emerald-700 text-white px-5 py-4 flex items-center justify-between rounded-t-2xl">
+        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-5 overflow-y-auto">
+          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[94vh] overflow-y-auto text-slate-900">
+            <div className="sticky top-0 z-10 bg-gradient-to-r from-[#062142] via-[#0b2c54] to-[#0f3d75] text-white px-5 py-4 flex items-center justify-between rounded-t-2xl">
               <div>
                 <h3 className="font-black text-base sm:text-lg flex items-center gap-2">
-                  <FileText className="w-5 h-5" />
-                  Coloured AI Job-Link CV &amp; Resume Generator
+                  <FileText className="w-5 h-5 text-sky-300" />
+                  Coloured Executive AI Job-Link CV &amp; Resume Generator
                 </h3>
-                <p className="text-xs text-indigo-100 mt-0.5" suppressHydrationWarning>
+                <p className="text-xs text-sky-100 mt-0.5" suppressHydrationWarning>
                   {freePromo
-                    ? `🎉 FREE for 24 hours (${promoLeft}) • Full coloured CV + 1-Page Resume PDF free today (normally KSh 1,500)`
-                    : 'Preview 25% free • Unlock & download the full coloured CV + Resume PDF for KSh 1,500'}
+                    ? `🎉 FREE for 24 hours (${promoLeft}) • Full Navy Executive CV + 1-Page Resume PDF free today (normally KSh 1,500)`
+                    : 'Preview 25% free • Unlock & download the full coloured Executive CV + Resume PDF for KSh 1,500'}
                 </p>
               </div>
               <button
@@ -358,110 +550,145 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
 
               {step === 'FORM' && (
                 <form onSubmit={handleGeneratePreview} className="space-y-4">
-                  <div className="bg-indigo-50 border border-indigo-200 rounded-xl p-3.5 space-y-2.5">
-                    <label className="block text-xs font-black text-indigo-950 uppercase tracking-wide">
+                  <div className="bg-[#eef4fb] border border-[#bfd5f0] rounded-xl p-3.5 space-y-2.5">
+                    <label className="block text-xs font-black text-[#0b2c54] uppercase tracking-wide">
                       1. Paste the Job Link You Are Applying For
                     </label>
                     <div className="relative">
-                      <Link2 className="w-4 h-4 text-indigo-500 absolute left-3 top-3" />
+                      <Link2 className="w-4 h-4 text-[#0b2c54] absolute left-3 top-3" />
                       <input
                         type="url"
                         value={jobUrl}
                         onChange={(e) => setJobUrl(e.target.value)}
                         placeholder="https://company.com/careers/job-opening..."
-                        className="w-full pl-9 pr-3 py-2.5 text-xs bg-white border border-indigo-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        className="w-full pl-9 pr-3 py-2.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0b2c54]"
                       />
                     </div>
                     <textarea
                       rows={2}
                       value={jobDescription}
                       onChange={(e) => setJobDescription(e.target.value)}
-                      placeholder="Optional: paste job requirements if the link requires login..."
-                      className="w-full px-3 py-2 text-xs bg-white border border-indigo-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      placeholder="Optional: paste job requirements if the job page requires login..."
+                      className="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0b2c54]"
                     />
                   </div>
 
-                  <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-3">
-                    <p className="text-xs font-black text-slate-900 uppercase tracking-wide" suppressHydrationWarning>
-                      {freePromo
-                        ? '2. Your Contact Information (Used on Your CV & Resume)'
-                        : '2. Your Contact Information (Used on Your CV, Resume & M-Pesa)'}
-                    </p>
+                  {/* Step 2: Profile Information (Photo + Contact + Headline + Bio) */}
+                  <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-xs font-black text-slate-900 uppercase tracking-wide" suppressHydrationWarning>
+                        {freePromo
+                          ? '2. Your Profile Information (Photo, Contact & Role)'
+                          : '2. Your Profile Information (Photo, Contact & M-Pesa)'}
+                      </p>
+                      <label className="inline-flex items-center gap-2 bg-[#0b2c54] hover:bg-[#08203f] text-white text-[11px] font-bold px-3 py-1.5 rounded-lg cursor-pointer">
+                        <Camera className="w-3.5 h-3.5" />
+                        <span>{photoDataUrl ? 'Change Profile Photo' : 'Upload Profile Photo (Optional)'}</span>
+                        <input type="file" accept="image/*" onChange={handlePhotoUpload} className="hidden" />
+                      </label>
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      {photoDataUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={photoDataUrl}
+                          alt="Profile preview"
+                          className="w-14 h-14 rounded-full object-cover border-2 border-[#0b2c54] shrink-0"
+                        />
+                      ) : (
+                        <div className="w-14 h-14 rounded-full bg-[#0b2c54] text-white font-black text-sm flex items-center justify-center shrink-0">
+                          {getInitials(fullName || 'YOU')}
+                        </div>
+                      )}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 flex-1">
+                        <input
+                          type="text"
+                          required
+                          value={fullName}
+                          onChange={(e) => setFullName(e.target.value)}
+                          placeholder="Full Name *"
+                          className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl"
+                        />
+                        <input
+                          type="email"
+                          required
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          placeholder="Email Address *"
+                          className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl"
+                        />
+                        <input
+                          type="tel"
+                          required
+                          value={phone}
+                          onChange={(e) => setPhone(e.target.value)}
+                          placeholder={
+                            freePromo
+                              ? 'Phone Number (e.g. 0712345678) *'
+                              : 'M-Pesa Phone (e.g. 0712345678) *'
+                          }
+                          className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl"
+                        />
+                        <input
+                          type="text"
+                          value={location}
+                          onChange={(e) => setLocation(e.target.value)}
+                          placeholder="Target City / Country (e.g. Nairobi, Kenya)"
+                          className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl"
+                        />
+                      </div>
+                    </div>
+
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       <input
                         type="text"
-                        required
-                        value={fullName}
-                        onChange={(e) => setFullName(e.target.value)}
-                        placeholder="Full Name *"
-                        className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl"
-                      />
-                      <input
-                        type="email"
-                        required
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        placeholder="Email Address *"
-                        className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl"
-                      />
-                      <input
-                        type="tel"
-                        required
-                        value={phone}
-                        onChange={(e) => setPhone(e.target.value)}
-                        placeholder={
-                          freePromo
-                            ? 'Phone Number (e.g. 0712345678) *'
-                            : 'M-Pesa Phone (e.g. 0712345678) *'
-                        }
+                        value={headline}
+                        onChange={(e) => setHeadline(e.target.value)}
+                        placeholder="Current Role / Title (e.g. Business Development Executive)"
                         className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl"
                       />
                       <input
                         type="text"
-                        value={location}
-                        onChange={(e) => setLocation(e.target.value)}
-                        placeholder="Target Country / City (e.g. Nairobi, Kenya)"
+                        value={currentOrg}
+                        onChange={(e) => setCurrentOrg(e.target.value)}
+                        placeholder="Current Company / School (optional)"
                         className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl"
                       />
                     </div>
 
-                    <p className="text-[11px] text-slate-600">
-                      We automatically read the job link and draft your tailored Headline, Skills, Experience &amp; Education for your target country.
-                    </p>
+                    <textarea
+                      rows={2}
+                      value={bio}
+                      onChange={(e) => setBio(e.target.value)}
+                      placeholder="Short About / Profile Bio (optional — leave blank to auto-draft from the job link)..."
+                      className="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl"
+                    />
 
                     <details className="text-xs text-slate-700">
-                      <summary className="cursor-pointer font-bold text-indigo-700 hover:underline">
-                        Optional: Add your own Education, Skills or Experience
+                      <summary className="cursor-pointer font-bold text-[#0b2c54] hover:underline">
+                        Optional: Add your own Education, Skills or Past Experience
                       </summary>
                       <div className="mt-2.5 space-y-2.5">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                          <input
-                            type="text"
-                            value={headline}
-                            onChange={(e) => setHeadline(e.target.value)}
-                            placeholder="Current Role (optional)"
-                            className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl"
-                          />
-                          <input
-                            type="text"
-                            value={education}
-                            onChange={(e) => setEducation(e.target.value)}
-                            placeholder="Your School / University (optional)"
-                            className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl"
-                          />
-                        </div>
+                        <input
+                          type="text"
+                          value={education}
+                          onChange={(e) => setEducation(e.target.value)}
+                          placeholder="Your University / College / High School (optional)"
+                          className="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl"
+                        />
                         <input
                           type="text"
                           value={skills}
                           onChange={(e) => setSkills(e.target.value)}
-                          placeholder="Key Skills (optional)"
+                          placeholder="Key Skills (comma-separated, optional)"
                           className="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl"
                         />
                         <textarea
                           rows={2}
                           value={experienceSummary}
                           onChange={(e) => setExperienceSummary(e.target.value)}
-                          placeholder="Your experience / achievements (optional)..."
+                          placeholder="Past work experience / achievements (optional)..."
                           className="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl"
                         />
                       </div>
@@ -471,14 +698,14 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
                   <button
                     type="submit"
                     disabled={busyPreview}
-                    className="w-full inline-flex items-center justify-center gap-2 bg-gradient-to-r from-indigo-600 to-emerald-600 hover:from-indigo-700 hover:to-emerald-700 text-white font-black text-sm py-3.5 px-5 rounded-xl shadow-md transition cursor-pointer disabled:opacity-60"
+                    className="w-full inline-flex items-center justify-center gap-2 bg-gradient-to-r from-[#0b2c54] to-emerald-600 hover:from-[#08203f] hover:to-emerald-700 text-white font-black text-sm py-3.5 px-5 rounded-xl shadow-md transition cursor-pointer disabled:opacity-60"
                   >
                     {busyPreview ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
                     <span suppressHydrationWarning>
                       {busyPreview
-                        ? 'Reading Job Link & Drafting...'
+                        ? 'Reading Job Link & Designing Executive Resume...'
                         : freePromo
-                          ? 'Generate Full Coloured CV & Resume PDF (FREE Today)'
+                          ? 'Generate Full Executive Coloured CV & Resume PDF (FREE Today)'
                           : 'Generate Coloured CV & Resume Preview (Free)'}
                     </span>
                   </button>
@@ -494,7 +721,7 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
                         type="button"
                         onClick={() => setActiveDoc(tab)}
                         className={`px-3.5 py-2 rounded-xl text-xs font-black cursor-pointer ${
-                          activeDoc === tab ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'
+                          activeDoc === tab ? 'bg-[#0b2c54] text-white' : 'bg-slate-100 text-slate-700'
                         }`}
                       >
                         {tab === 'CV' ? 'Full Coloured CV (25% Preview)' : '1-Page Coloured Resume (25% Preview)'}
@@ -502,31 +729,42 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
                     ))}
                   </div>
 
-                  {/* Coloured Quarter-Way Preview Card */}
-                  <div className="rounded-2xl overflow-hidden border-2 border-indigo-200 shadow-md bg-white">
-                    <div className="bg-gradient-to-r from-indigo-900 via-purple-900 to-emerald-800 text-white px-5 py-4">
-                      <h4 className="font-black text-base tracking-wide">{fullName}</h4>
-                      <p className="text-[11px] text-emerald-200 mt-0.5">
-                        {location} • {phone} • {email}
-                      </p>
+                  <div className="rounded-2xl overflow-hidden border-2 border-[#0b2c54]/30 shadow-md bg-white">
+                    <div className="bg-gradient-to-r from-[#062142] to-[#0d3666] text-white px-5 py-4 flex items-center gap-4">
+                      {photoDataUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={photoDataUrl}
+                          alt={fullName}
+                          className="w-14 h-14 rounded-full object-cover border-2 border-white shrink-0"
+                        />
+                      ) : (
+                        <div className="w-14 h-14 rounded-full bg-white/15 border-2 border-white text-white font-black text-base flex items-center justify-center shrink-0">
+                          {getInitials(fullName)}
+                        </div>
+                      )}
+                      <div>
+                        <h4 className="font-black text-base tracking-wide">{fullName}</h4>
+                        <p className="text-[11px] text-sky-200 mt-0.5">
+                          {location} • {phone} • {email}
+                        </p>
+                      </div>
                     </div>
                     <div className="p-4 space-y-2">
                       {renderColouredMarkdown(activeDoc === 'RESUME' ? preview.resumePreview : preview.cvPreview)}
 
-                      {/* Blurred 75% Locked Section */}
-                      <div className="relative mt-3 rounded-xl border border-indigo-100 bg-slate-50 p-4 overflow-hidden">
+                      <div className="relative mt-3 rounded-xl border border-slate-200 bg-slate-50 p-4 overflow-hidden">
                         <div className="blur-xs select-none opacity-45 space-y-2 pointer-events-none">
-                          <div className="h-3 bg-emerald-200 rounded w-1/3" />
+                          <div className="h-3 bg-sky-200 rounded w-1/3" />
                           <div className="h-2.5 bg-slate-300 rounded w-full" />
                           <div className="h-2.5 bg-slate-300 rounded w-5/6" />
                           <div className="h-3 bg-indigo-200 rounded w-1/4 mt-3" />
                           <div className="h-2.5 bg-slate-300 rounded w-11/12" />
-                          <div className="h-2.5 bg-slate-300 rounded w-4/5" />
                         </div>
                         <div className="absolute inset-0 bg-white/80 backdrop-blur-[2px] flex flex-col items-center justify-center p-4 text-center space-y-2.5">
-                          <Lock className="w-6 h-6 text-indigo-700" />
+                          <Lock className="w-6 h-6 text-[#0b2c54]" />
                           <p className="text-xs font-black text-slate-900">
-                            75% Remaining Locked — Unlock Full Coloured CV &amp; Resume PDF (KSh 1,500)
+                            75% Remaining Locked — Unlock Full Executive Coloured CV &amp; Resume PDF (KSh 1,500)
                           </p>
                           {step === 'PREVIEW' ? (
                             <button
@@ -567,7 +805,7 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
                     <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
                     <div className="text-xs text-emerald-900 space-y-1">
                       <p className="font-black">
-                        Unlocked Full Coloured CV &amp; Resume for {bundle.jobTitle} ({bundle.companyName})
+                        Unlocked Executive Coloured CV &amp; Resume for {bundle.jobTitle} ({bundle.companyName})
                       </p>
                       {bundle.keyRequirementsMatched.length > 0 && (
                         <p>
@@ -578,97 +816,288 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap gap-2">
-                    {(['CV', 'RESUME', 'PITCH'] as const).map((tab) => (
-                      <button
-                        key={tab}
-                        type="button"
-                        onClick={() => setActiveDoc(tab)}
-                        className={`px-3.5 py-2 rounded-xl text-xs font-black transition cursor-pointer ${
-                          activeDoc === tab ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                        }`}
-                      >
-                        {tab === 'CV' ? '1. Full Coloured CV' : tab === 'RESUME' ? '2. 1-Page Coloured Resume' : '3. Cover Pitch'}
-                      </button>
-                    ))}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap gap-1.5">
+                      {(
+                        [
+                          { id: 'EXECUTIVE', label: '1. Executive Navy Resume' },
+                          { id: 'CV', label: '2. Full ATS CV' },
+                          { id: 'RESUME', label: '3. 1-Page Text Resume' },
+                          { id: 'PITCH', label: '4. Cover Pitch' },
+                        ] as const
+                      ).map((tab) => (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          onClick={() => setActiveDoc(tab.id)}
+                          className={`px-3 py-1.5 rounded-xl text-xs font-black transition cursor-pointer ${
+                            activeDoc === tab.id
+                              ? 'bg-[#0b2c54] text-white'
+                              : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                          }`}
+                        >
+                          {tab.label}
+                        </button>
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setStep('FORM')}
+                      className="text-xs font-bold text-[#0b2c54] hover:underline cursor-pointer"
+                    >
+                      Edit Profile / New Job
+                    </button>
                   </div>
 
-                  {(() => {
-                    const currentText =
-                      activeDoc === 'CV'
-                        ? bundle.cvMarkdown
-                        : activeDoc === 'RESUME'
-                          ? bundle.resumeMarkdown
-                          : bundle.coverPitch;
-                    const filename =
-                      activeDoc === 'CV'
-                        ? `${fullName.replace(/\s+/g, '_') || 'Candidate'}_CV.md`
-                        : activeDoc === 'RESUME'
-                          ? `${fullName.replace(/\s+/g, '_') || 'Candidate'}_Resume.md`
-                          : `${fullName.replace(/\s+/g, '_') || 'Candidate'}_Cover_Pitch.txt`;
-
-                    return (
-                      <div className="space-y-3">
-                        <div className="rounded-2xl overflow-hidden border-2 border-indigo-200 shadow-sm bg-white">
-                          <div className="bg-gradient-to-r from-indigo-900 via-purple-900 to-emerald-800 text-white px-5 py-4">
-                            <h4 className="font-black text-base">{fullName}</h4>
-                            <p className="text-[11px] text-emerald-200 mt-0.5">
-                              {location} • {phone} • {email}
+                  {activeDoc === 'EXECUTIVE' && bundle.executiveProfile ? (
+                    <div className="rounded-2xl overflow-hidden border border-slate-300 shadow-lg bg-white">
+                      {/* Deep Navy Executive Banner */}
+                      <div className="bg-gradient-to-r from-[#062142] via-[#0b2c54] to-[#0d3666] text-white p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div className="flex items-center gap-4">
+                          {photoDataUrl ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={photoDataUrl}
+                              alt={fullName}
+                              className="w-20 h-20 rounded-full object-cover border-4 border-white shadow-md shrink-0"
+                            />
+                          ) : (
+                            <div className="w-20 h-20 rounded-full bg-[#1e4a80] border-4 border-white text-white font-black text-2xl flex items-center justify-center shrink-0">
+                              {getInitials(fullName)}
+                            </div>
+                          )}
+                          <div>
+                            <h4 className="text-xl sm:text-2xl font-black tracking-tight flex items-center gap-1.5">
+                              <span>{fullName}</span>
+                              <ShieldCheck className="w-5 h-5 text-sky-300 shrink-0" />
+                            </h4>
+                            <p className="text-xs sm:text-sm font-semibold text-sky-100">
+                              {bundle.executiveProfile.headline}
+                            </p>
+                            <p className="text-[11px] text-sky-200 mt-1">
+                              {bundle.executiveProfile.currentOrg} • {location}
+                            </p>
+                            <p className="text-[11px] text-sky-300">
+                              {phone} • {email}
                             </p>
                           </div>
-                          <div className="p-4 max-h-80 overflow-y-auto space-y-2">
-                            {renderColouredMarkdown(currentText)}
+                        </div>
+
+                        <div className="bg-white/10 border border-white/20 rounded-xl p-3 min-w-[210px]">
+                          <p className="text-[10px] font-black tracking-wider text-sky-200 uppercase mb-1.5">
+                            Current Role
+                          </p>
+                          <div className="flex items-center gap-2.5">
+                            <div className="w-10 h-10 rounded-lg bg-white text-[#0b2c54] font-black text-xs flex items-center justify-center shrink-0">
+                              {getInitials(bundle.executiveProfile.currentOrg || 'CO')}
+                            </div>
+                            <div className="text-xs">
+                              <p className="font-black text-white leading-tight">
+                                {bundle.executiveProfile.currentRoleTitle}
+                              </p>
+                              <p className="text-[11px] text-sky-100">{bundle.executiveProfile.currentOrg}</p>
+                              <p className="text-[10px] text-sky-300">{bundle.executiveProfile.currentPeriod}</p>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Two-Column Executive Body */}
+                      <div className="grid grid-cols-1 md:grid-cols-12">
+                        {/* Left Sidebar */}
+                        <div className="md:col-span-4 p-4 sm:p-5 border-b md:border-b-0 md:border-r border-slate-200 space-y-4">
+                          <div className="space-y-1.5">
+                            <h5 className="text-xs font-black uppercase tracking-wider text-[#0b2c54] flex items-center gap-1.5">
+                              <User className="w-3.5 h-3.5" /> About
+                            </h5>
+                            {(bundle.executiveProfile.aboutParagraphs || []).map((p, idx) => (
+                              <p key={idx} className="text-[11.5px] text-slate-700 leading-relaxed">
+                                {p}
+                              </p>
+                            ))}
+                          </div>
+
+                          <div className="space-y-1.5">
+                            <h5 className="text-xs font-black uppercase tracking-wider text-[#0b2c54] flex items-center gap-1.5">
+                              <Sparkles className="w-3.5 h-3.5" /> Top Skills &amp; Expertise
+                            </h5>
+                            <ul className="space-y-1">
+                              {(bundle.executiveProfile.topSkills || []).map((skill, idx) => (
+                                <li key={idx} className="flex items-start gap-2 text-[11.5px] text-slate-800">
+                                  <span className="w-4 h-4 rounded-full bg-[#0b2c54] text-white text-[9px] font-black inline-flex items-center justify-center shrink-0 mt-0.5">
+                                    ✓
+                                  </span>
+                                  <span>{skill}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+
+                          <div className="space-y-2">
+                            <h5 className="text-xs font-black uppercase tracking-wider text-[#0b2c54] flex items-center gap-1.5">
+                              <GraduationCap className="w-3.5 h-3.5" /> Education
+                            </h5>
+                            {(bundle.executiveProfile.education || []).map((ed, idx) => (
+                              <div key={idx} className="flex items-start gap-2.5">
+                                <div className="min-w-[38px] h-9 rounded-lg bg-[#eef4fb] text-[#0b2c54] font-black text-[10px] flex items-center justify-center px-1">
+                                  {ed.badge}
+                                </div>
+                                <div className="text-[11px]">
+                                  <p className="font-black text-slate-900">{ed.institution}</p>
+                                  <p className="text-slate-700">{ed.degree}</p>
+                                  <p className="text-slate-500 text-[10.5px]">{ed.detail}</p>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+
+                          <div className="bg-[#eef4fb] rounded-xl p-3 space-y-1">
+                            <h5 className="text-[11px] font-black uppercase tracking-wider text-[#0b2c54] flex items-center gap-1">
+                              <Star className="w-3.5 h-3.5" /> Profile Overview
+                            </h5>
+                            <p className="text-[11px] text-slate-700 leading-relaxed">
+                              {bundle.executiveProfile.profileOverview}
+                            </p>
                           </div>
                         </div>
 
-                        <div className="flex flex-wrap gap-2">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              openColouredPdfPrint(
-                                activeDoc === 'RESUME' ? 'Resume' : 'Curriculum Vitae',
-                                fullName,
-                                `${location} • ${phone} • ${email}`,
-                                currentText
-                              )
-                            }
-                            className="inline-flex items-center gap-1.5 bg-gradient-to-r from-indigo-600 to-emerald-600 hover:from-indigo-700 hover:to-emerald-700 text-white text-xs font-black px-4 py-2 rounded-xl cursor-pointer"
-                          >
-                            <Printer className="w-3.5 h-3.5" />
-                            <span>Save / Print Coloured PDF</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              navigator.clipboard.writeText(currentText);
-                              setCopiedDoc(activeDoc);
-                              setTimeout(() => setCopiedDoc(''), 2000);
-                            }}
-                            className="inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold px-3.5 py-2 rounded-xl cursor-pointer"
-                          >
-                            <Copy className="w-3.5 h-3.5" />
-                            <span>{copiedDoc === activeDoc ? 'Copied!' : 'Copy Text'}</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const blob = new Blob([currentText], { type: 'text/markdown;charset=utf-8' });
-                              const url = URL.createObjectURL(blob);
-                              const a = document.createElement('a');
-                              a.href = url;
-                              a.download = filename;
-                              a.click();
-                              URL.revokeObjectURL(url);
-                            }}
-                            className="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold px-3.5 py-2 rounded-xl cursor-pointer"
-                          >
-                            <Download className="w-3.5 h-3.5" />
-                            <span>Download</span>
-                          </button>
+                        {/* Right Experience Timeline */}
+                        <div className="md:col-span-8 p-4 sm:p-5 space-y-3">
+                          <h5 className="text-xs font-black uppercase tracking-wider text-[#0b2c54] flex items-center gap-1.5">
+                            <Briefcase className="w-3.5 h-3.5" /> Professional Experience (
+                            {(bundle.executiveProfile.experience || []).length})
+                          </h5>
+                          <div className="divide-y divide-slate-200">
+                            {(bundle.executiveProfile.experience || []).map((ex, idx) => (
+                              <div key={idx} className="py-3 grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                                <div className="sm:col-span-3 text-[11px]">
+                                  <p className="font-bold text-[#0b2c54]">{ex.period}</p>
+                                  <p className="text-slate-500 text-[10.5px]">({ex.duration})</p>
+                                </div>
+                                <div className="sm:col-span-9 flex items-start gap-2.5">
+                                  <div className="w-8 h-8 rounded-lg bg-[#eef4fb] border border-slate-200 text-[#0b2c54] font-black text-[10px] flex items-center justify-center shrink-0">
+                                    {getInitials(ex.company)}
+                                  </div>
+                                  <div className="space-y-1 text-xs">
+                                    <p className="font-black text-slate-900">{ex.title}</p>
+                                    <p className="text-[11px] text-slate-600">
+                                      {ex.company} • {ex.employmentType} • {ex.location}
+                                    </p>
+                                    <ul className="space-y-0.5 text-[11px] text-slate-700">
+                                      {(ex.bullets || []).map((b, bIdx) => (
+                                        <li key={bIdx}>• {b}</li>
+                                      ))}
+                                    </ul>
+                                    {ex.skillsTag && (
+                                      <p className="text-[10.5px] font-bold text-[#0b2c54] pt-0.5">
+                                        ◆ {ex.skillsTag}
+                                      </p>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
                         </div>
                       </div>
-                    );
-                  })()}
+
+                      {/* Bottom Tools Footer */}
+                      <div className="border-t border-slate-200 bg-slate-50 px-5 py-3.5 grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        {(bundle.executiveProfile.toolsFooter || []).map((f, idx) => (
+                          <div key={idx} className="text-[11px]">
+                            <p className="font-black text-[#0b2c54]">{f.category}</p>
+                            <p className="text-slate-600 text-[10.5px] leading-snug mt-0.5">{f.items}</p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="rounded-2xl overflow-hidden border border-slate-300 shadow-sm bg-white">
+                      <div className="bg-[#0b2c54] text-white px-5 py-4">
+                        <h4 className="font-black text-base">{fullName}</h4>
+                        <p className="text-[11px] text-sky-200 mt-0.5">
+                          {location} • {phone} • {email}
+                        </p>
+                      </div>
+                      <div className="p-4 max-h-80 overflow-y-auto space-y-2">
+                        {renderColouredMarkdown(
+                          activeDoc === 'RESUME'
+                            ? bundle.resumeMarkdown
+                            : activeDoc === 'PITCH'
+                              ? bundle.coverPitch
+                              : bundle.cvMarkdown
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Action Buttons */}
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openExecutivePdfPrint({
+                          fullName,
+                          email,
+                          phone,
+                          location,
+                          photoDataUrl,
+                          exec: activeDoc === 'EXECUTIVE' ? bundle.executiveProfile : undefined,
+                          fallbackTitle: activeDoc === 'RESUME' ? 'Resume' : 'Curriculum Vitae',
+                          fallbackMarkdown:
+                            activeDoc === 'RESUME'
+                              ? bundle.resumeMarkdown
+                              : activeDoc === 'PITCH'
+                                ? bundle.coverPitch
+                                : bundle.cvMarkdown,
+                        })
+                      }
+                      className="inline-flex items-center gap-1.5 bg-gradient-to-r from-[#0b2c54] to-emerald-600 hover:from-[#08203f] hover:to-emerald-700 text-white text-xs font-black px-4 py-2.5 rounded-xl cursor-pointer shadow"
+                    >
+                      <Printer className="w-3.5 h-3.5" />
+                      <span>Save / Print Coloured Executive PDF</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const txt =
+                          activeDoc === 'RESUME'
+                            ? bundle.resumeMarkdown
+                            : activeDoc === 'PITCH'
+                              ? bundle.coverPitch
+                              : bundle.cvMarkdown;
+                        navigator.clipboard.writeText(txt);
+                        setCopiedDoc(activeDoc);
+                        setTimeout(() => setCopiedDoc(''), 2000);
+                      }}
+                      className="inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl cursor-pointer"
+                    >
+                      <Copy className="w-3.5 h-3.5" />
+                      <span>{copiedDoc === activeDoc ? 'Copied!' : 'Copy Text'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const txt =
+                          activeDoc === 'RESUME'
+                            ? bundle.resumeMarkdown
+                            : activeDoc === 'PITCH'
+                              ? bundle.coverPitch
+                              : bundle.cvMarkdown;
+                        const blob = new Blob([txt], { type: 'text/markdown;charset=utf-8' });
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = `${fullName.replace(/\s+/g, '_') || 'Candidate'}_${activeDoc}.md`;
+                        a.click();
+                        URL.revokeObjectURL(url);
+                      }}
+                      className="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold px-3.5 py-2.5 rounded-xl cursor-pointer"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>Download Markdown</span>
+                    </button>
+                  </div>
                 </div>
               )}
             </div>

@@ -1,4 +1,4 @@
-export const CV_FREE_PROMO_UNTIL_ISO = '2026-12-11T14:45:00.000Z';
+export const CV_FREE_PROMO_UNTIL_ISO = '2026-12-11T15:30:00.000Z';
 export const CV_FREE_PROMO_UNTIL_MS = Date.parse(CV_FREE_PROMO_UNTIL_ISO);
 
 /** Returns true while the 24-hour free CV & Resume promo window is active. */

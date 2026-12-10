@@ -2,8 +2,6 @@ import type { Metadata } from 'next';
 import CvResumeGeneratorButton from '@/components/CvResumeGeneratorButton';
 import { formatCvPromoRemaining, isCvFreePromoActive } from '@/lib/cv-promo';
 
-export const dynamic = 'force-dynamic';
-
 export const metadata: Metadata = {
   title: 'AI Job-Link CV & Resume Generator Kenya (Coloured PDF — KSh 1,500) | CBCMATERIALS.SHOP',
   description:
