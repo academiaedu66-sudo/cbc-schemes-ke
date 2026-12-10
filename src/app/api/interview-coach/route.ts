@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { resolveGeminiApiKey } from '@/lib/counselling';
+import { supabaseAdmin } from '@/lib/supabase';
 
 export const maxDuration = 30;
 
@@ -140,6 +141,28 @@ function buildSmartFallbackAnswer(
 export async function POST(req: Request) {
   try {
     const body = await req.json();
+
+    if (String(body?.action || '') === 'check_subscription') {
+      const checkoutId = String(body?.checkoutRequestId || '').trim();
+      if (!checkoutId) {
+        return NextResponse.json({ paid: false, status: 'MISSING_ID' }, { headers: CORS_HEADERS });
+      }
+      const { data: order } = await supabaseAdmin
+        .from('orders')
+        .select('checkout_request_id, status, amount, mpesa_receipt_number')
+        .eq('checkout_request_id', checkoutId)
+        .maybeSingle();
+      const status = String(order?.status || 'PENDING').toUpperCase();
+      const paid = status === 'PAID' || status === 'COMPLETED' || status === 'SUCCESS';
+      const expiresAt = paid
+        ? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()
+        : undefined;
+      return NextResponse.json(
+        { paid, status, receipt: order?.mpesa_receipt_number || undefined, expiresAt },
+        { headers: CORS_HEADERS }
+      );
+    }
+
     const question = String(body?.question || '').trim();
     const roleTitle = String(body?.roleTitle || '').trim();
     const companyName = String(body?.companyName || '').trim();

@@ -82,7 +82,9 @@ export async function POST(req: Request) {
                   ? parsedDonationKes
                   : serviceType === 'AD_PACKAGE_INFEED' || serviceType === 'CV_RESUME_GENERATOR'
                     ? 1500
-                    : serviceType === 'AD_PACKAGE_LEADERBOARD'
+                    : serviceType === 'LIVE_INTERVIEW_SUBSCRIPTION'
+                      ? 2600
+                      : serviceType === 'AD_PACKAGE_LEADERBOARD'
                       ? 3500
                       : serviceType === 'AD_PACKAGE_PREVIEW'
                         ? 5000
@@ -204,6 +206,14 @@ export async function POST(req: Request) {
         title:
           cleanBookTitle ||
           'AI Job-Link Tailored CV & Resume Bundle (KSh 1,500)',
+      };
+    } else if (serviceType === 'LIVE_INTERVIEW_SUBSCRIPTION') {
+      resource = {
+        id: null,
+        price: 2600,
+        title:
+          cleanBookTitle ||
+          'LIVE INTERVIEW HELPER — Monthly Subscription ($20 / KSh 2,600)',
       };
     } else if (serviceType === 'AD_PACKAGE_INFEED') {
       resource = {

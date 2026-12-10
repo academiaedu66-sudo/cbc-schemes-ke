@@ -55,6 +55,8 @@ import BrandLogoLockup from '@/components/BrandLogoLockup';
 import PurchaseThankYouBanner from '@/components/PurchaseThankYouBanner';
 import SeoKnowledgeSection from '@/components/SeoKnowledgeSection';
 import SiteFooter from '@/components/SiteFooter';
+import InterviewCoachButton from '@/components/InterviewCoachButton';
+import CvResumeGeneratorButton from '@/components/CvResumeGeneratorButton';
 import {
   AdSlot,
   PartnerBonusStrip,
@@ -725,6 +727,26 @@ export default function HomePage() {
               setIsDonationModalOpen(true);
             }}
           />
+
+          {/* Visible Top LIVE INTERVIEW HELPER + AI CV & RESUME Banner (Above the Fold) */}
+          <div className="mb-3 rounded-2xl border-2 border-sky-300 bg-gradient-to-r from-sky-900/90 via-[#0b2c54] to-indigo-900/90 p-3 sm:p-4 shadow-lg">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-sky-300 text-slate-950 px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wider">
+                    🎙️ 2 FREE INTERVIEW TRIALS • THEN $20/MO (KSH 2,600 M-PESA STK PUSH)
+                  </span>
+                </div>
+                <p className="text-xs sm:text-sm text-white font-semibold leading-snug">
+                  <strong className="text-sky-300">LIVE INTERVIEW HELPER:</strong> Listens to spoken interview questions in real time, drafts instant spoken-ready &amp; STAR answers + downloadable Chrome extension.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                <InterviewCoachButton hero />
+                <CvResumeGeneratorButton compact />
+              </div>
+            </div>
+          </div>
 
           {/* ONE Visible Top Hub Button for ALL National & Weekly Contests */}
           <div className="mb-3 rounded-2xl border-2 border-amber-300 bg-gradient-to-r from-amber-500/25 via-yellow-400/20 to-emerald-500/25 p-3 sm:p-4 shadow-lg space-y-3">
