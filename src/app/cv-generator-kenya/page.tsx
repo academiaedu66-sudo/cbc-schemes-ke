@@ -1,11 +1,10 @@
 import type { Metadata } from 'next';
 import CvResumeGeneratorButton from '@/components/CvResumeGeneratorButton';
-import { formatCvPromoRemaining, isCvFreePromoActive } from '@/lib/cv-promo';
 
 export const metadata: Metadata = {
-  title: 'AI Job-Link CV & Resume Generator Kenya (Coloured PDF — KSh 1,500) | CBCMATERIALS.SHOP',
+  title: 'AI Job-Link CV & Resume Generator Kenya (Executive Coloured PDF) | CBCMATERIALS.SHOP',
   description:
-    'Paste any job link in Kenya or abroad and get a tailored ATS-optimized Full CV + 1-Page Executive Resume in coloured PDF. Free 25% preview, unlock full PDF via M-Pesa (KSh 1,500).',
+    'Paste any job link in Kenya or abroad and get a tailored Executive Coloured ATS Full CV + 1-Page Resume PDF. FREE for 24 hours today (normally KSh 1,500 via M-Pesa).',
   keywords: [
     'CV writing Kenya',
     'ATS resume generator Kenya',
@@ -27,19 +26,15 @@ const FAQ_SCHEMA = {
       name: 'How does the Job-Link CV & Resume Generator work?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'Paste the link of the job you are applying for and enter your contact details. We read the job requirements, draft a tailored Full ATS CV and 1-Page Coloured Resume, show a 25% preview for free, and unlock the full coloured PDF via M-Pesa STK Push (KSh 1,500).',
+        text: 'Paste the link of the job you are applying for and enter your profile details & photo. We read the job requirements and generate a tailored Deep Navy Executive Coloured Resume, Full ATS CV, and Cover Pitch PDF.',
       },
     },
   ],
 };
 
 export default function CvGeneratorKenyaPage() {
-  const freePromo = isCvFreePromoActive();
-  const promoLeft = formatCvPromoRemaining();
   const waShareHref = `https://wa.me/?text=${encodeURIComponent(
-    freePromo
-      ? '🎉 FREE FOR 24 HOURS TODAY (Normally KSh 1,500): Paste any job link and get a tailored coloured ATS CV & 1-Page Executive Resume PDF FREE here: https://www.cbcmaterials.shop/cv-generator-kenya'
-      : 'Need a job-winning coloured CV & 1-Page Resume tailored to any job link? Preview 25% free here: https://www.cbcmaterials.shop/cv-generator-kenya'
+    'Paste any job link and get a tailored Executive Coloured ATS CV & 1-Page Resume PDF here (24h FREE promo today!): https://www.cbcmaterials.shop/cv-generator-kenya'
   )}`;
 
   return (
@@ -50,26 +45,13 @@ export default function CvGeneratorKenyaPage() {
       />
       <div className="max-w-xl w-full bg-slate-900 border border-indigo-500/40 rounded-2xl p-6 sm:p-8 space-y-5 text-center shadow-2xl">
         <span className="inline-block bg-indigo-500/20 text-indigo-300 text-xs font-black px-3 py-1 rounded-full uppercase tracking-wider">
-          CBCMATERIALS.SHOP • Coloured ATS CV &amp; Resume
+          CBCMATERIALS.SHOP • Executive Coloured ATS CV &amp; Resume
         </span>
-        {freePromo && (
-          <div className="bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 text-xs font-black px-4 py-2 rounded-xl">
-            🎉 FREE FOR 24 HOURS TODAY (Normally KSh 1,500){promoLeft ? ` • ${promoLeft}` : ''}
-          </div>
-        )}
         <h1 className="text-2xl sm:text-3xl font-black tracking-tight">
-          Paste Any Job Link → Get Your Best Coloured CV &amp; Resume
+          Paste Any Job Link → Get Your Best Executive Coloured CV &amp; Resume
         </h1>
         <p className="text-sm text-slate-300 leading-relaxed">
-          {freePromo ? (
-            <>
-              Enter your contact details and job link. We read the exact job requirements, draft both a tailored <strong>Full ATS CV</strong> and a <strong>1-Page Executive Resume</strong>, and unlock your <strong>full coloured PDF completely FREE for 24 hours today</strong> (normally KSh 1,500).
-            </>
-          ) : (
-            <>
-              Enter your contact details and job link. We read the exact job requirements, draft both a tailored <strong>Full ATS CV</strong> and a <strong>1-Page Executive Resume</strong>, let you preview <strong>25% free in colour</strong>, and unlock the full coloured PDF for <strong>KSh 1,500</strong> via M-Pesa.
-            </>
-          )}
+          Enter your profile information &amp; job link. We read the exact job requirements and craft a tailored <strong>Deep Navy Two-Column Executive Resume</strong>, <strong>Full ATS CV</strong>, and <strong>Cover Pitch</strong> ready to save as a coloured PDF.
         </p>
         <div className="flex flex-col items-center gap-3 pt-1">
           <CvResumeGeneratorButton />

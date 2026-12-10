@@ -317,15 +317,19 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
   const [errorMsg, setErrorMsg] = useState('');
   const [activeDoc, setActiveDoc] = useState<'EXECUTIVE' | 'CV' | 'RESUME' | 'PITCH'>('EXECUTIVE');
   const [copiedDoc, setCopiedDoc] = useState('');
-  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const [nowMs, setNowMs] = useState<number>(0);
 
   useEffect(() => {
+    const kick = setTimeout(() => setNowMs(Date.now()), 0);
     const id = setInterval(() => setNowMs(Date.now()), 60_000);
-    return () => clearInterval(id);
+    return () => {
+      clearTimeout(kick);
+      clearInterval(id);
+    };
   }, []);
 
-  const freePromo = isCvFreePromoActive(nowMs);
-  const promoLeft = formatCvPromoRemaining(nowMs);
+  const freePromo = nowMs > 0 && isCvFreePromoActive(nowMs);
+  const promoLeft = nowMs > 0 ? formatCvPromoRemaining(nowMs) : '';
 
   const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
