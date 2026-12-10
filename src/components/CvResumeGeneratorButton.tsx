@@ -22,6 +22,7 @@ import {
   X,
 } from 'lucide-react';
 import { formatCvPromoRemaining, isCvFreePromoActive } from '@/lib/cv-promo';
+import { downloadResumeDocx, downloadResumePdf } from '@/lib/resume-download';
 
 interface ExecutiveResumeProfile {
   headline: string;
@@ -443,6 +444,7 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
   const [selectedTemplate, setSelectedTemplate] = useState<ResumeTemplateId>('navy-executive');
   const [generalTemplate, setGeneralTemplate] = useState<ResumeTemplateId>('emerald-sidebar');
   const [copiedDoc, setCopiedDoc] = useState('');
+  const [downloadingType, setDownloadingType] = useState<'' | 'pdf' | 'docx'>('');
   const [nowMs, setNowMs] = useState<number>(0);
 
   useEffect(() => {
@@ -1115,6 +1117,128 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
                     </div>
                   )}
 
+                  {/* Quick Top Download Bar */}
+                  <div className="flex flex-wrap items-center gap-2 bg-slate-100 border border-slate-200 rounded-xl p-2.5">
+                    <span className="text-[11px] font-black uppercase tracking-wider text-slate-600 px-1">
+                      Download:
+                    </span>
+                    <button
+                      type="button"
+                      disabled={downloadingType !== ''}
+                      onClick={async () => {
+                        setDownloadingType('pdf');
+                        try {
+                          const tplId = activeDoc === 'GENERAL' ? generalTemplate : selectedTemplate;
+                          const tpl = TEMPLATE_META[tplId] || TEMPLATE_META['navy-executive'];
+                          await downloadResumePdf({
+                            fullName,
+                            email,
+                            phone: formattedDisplayPhone || phone,
+                            location,
+                            primaryHex: tpl.primary,
+                            filePrefix: activeDoc === 'GENERAL' ? 'Generalist_Resume' : activeDoc === 'EXECUTIVE' ? 'Tailored_Resume' : activeDoc,
+                            exec:
+                              activeDoc === 'GENERAL'
+                                ? bundle.generalProfile
+                                : activeDoc === 'EXECUTIVE'
+                                  ? bundle.executiveProfile
+                                  : undefined,
+                            fallbackMarkdown:
+                              activeDoc === 'GENERAL'
+                                ? bundle.generalResumeMarkdown || bundle.resumeMarkdown
+                                : activeDoc === 'RESUME'
+                                  ? bundle.resumeMarkdown
+                                  : activeDoc === 'PITCH'
+                                    ? bundle.coverPitch
+                                    : bundle.cvMarkdown,
+                          });
+                        } finally {
+                          setDownloadingType('');
+                        }
+                      }}
+                      className="inline-flex items-center gap-1.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-black px-3.5 py-2 rounded-lg shadow-xs cursor-pointer disabled:opacity-60"
+                    >
+                      {downloadingType === 'pdf' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+                      <span>Download PDF (.pdf)</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={downloadingType !== ''}
+                      onClick={async () => {
+                        setDownloadingType('docx');
+                        try {
+                          const tplId = activeDoc === 'GENERAL' ? generalTemplate : selectedTemplate;
+                          const tpl = TEMPLATE_META[tplId] || TEMPLATE_META['navy-executive'];
+                          await downloadResumeDocx({
+                            fullName,
+                            email,
+                            phone: formattedDisplayPhone || phone,
+                            location,
+                            primaryHex: tpl.primary,
+                            filePrefix: activeDoc === 'GENERAL' ? 'Generalist_Resume' : activeDoc === 'EXECUTIVE' ? 'Tailored_Resume' : activeDoc,
+                            exec:
+                              activeDoc === 'GENERAL'
+                                ? bundle.generalProfile
+                                : activeDoc === 'EXECUTIVE'
+                                  ? bundle.executiveProfile
+                                  : undefined,
+                            fallbackMarkdown:
+                              activeDoc === 'GENERAL'
+                                ? bundle.generalResumeMarkdown || bundle.resumeMarkdown
+                                : activeDoc === 'RESUME'
+                                  ? bundle.resumeMarkdown
+                                  : activeDoc === 'PITCH'
+                                    ? bundle.coverPitch
+                                    : bundle.cvMarkdown,
+                          });
+                        } finally {
+                          setDownloadingType('');
+                        }
+                      }}
+                      className="inline-flex items-center gap-1.5 bg-blue-700 hover:bg-blue-800 text-white text-xs font-black px-3.5 py-2 rounded-lg shadow-xs cursor-pointer disabled:opacity-60"
+                    >
+                      {downloadingType === 'docx' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+                      <span>Download Word (.docx)</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openExecutivePdfPrint({
+                          fullName,
+                          email,
+                          phone: formattedDisplayPhone || phone,
+                          location,
+                          photoDataUrl,
+                          templateId: activeDoc === 'GENERAL' ? generalTemplate : selectedTemplate,
+                          exec:
+                            activeDoc === 'GENERAL'
+                              ? bundle.generalProfile
+                              : activeDoc === 'EXECUTIVE'
+                                ? bundle.executiveProfile
+                                : undefined,
+                          fallbackTitle:
+                            activeDoc === 'GENERAL'
+                              ? 'Universal Generalist Resume'
+                              : activeDoc === 'RESUME'
+                                ? 'Resume'
+                                : 'Curriculum Vitae',
+                          fallbackMarkdown:
+                            activeDoc === 'GENERAL'
+                              ? bundle.generalResumeMarkdown || bundle.resumeMarkdown
+                              : activeDoc === 'RESUME'
+                                ? bundle.resumeMarkdown
+                                : activeDoc === 'PITCH'
+                                  ? bundle.coverPitch
+                                  : bundle.cvMarkdown,
+                        })
+                      }
+                      className="inline-flex items-center gap-1.5 bg-[#0b2c54] hover:bg-slate-900 text-white text-xs font-black px-3.5 py-2 rounded-lg shadow-xs cursor-pointer"
+                    >
+                      <Printer className="w-3.5 h-3.5" />
+                      <span>Print Visual PDF</span>
+                    </button>
+                  </div>
+
                   {((activeDoc === 'EXECUTIVE' && bundle.executiveProfile) ||
                     (activeDoc === 'GENERAL' && bundle.generalProfile)) ? (
                     (() => {
@@ -1417,6 +1541,84 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
                   <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
+                      disabled={downloadingType !== ''}
+                      onClick={async () => {
+                        setDownloadingType('pdf');
+                        try {
+                          const tplId = activeDoc === 'GENERAL' ? generalTemplate : selectedTemplate;
+                          const tpl = TEMPLATE_META[tplId] || TEMPLATE_META['navy-executive'];
+                          await downloadResumePdf({
+                            fullName,
+                            email,
+                            phone: formattedDisplayPhone || phone,
+                            location,
+                            primaryHex: tpl.primary,
+                            filePrefix: activeDoc === 'GENERAL' ? 'Generalist_Resume' : activeDoc === 'EXECUTIVE' ? 'Tailored_Resume' : activeDoc,
+                            exec:
+                              activeDoc === 'GENERAL'
+                                ? bundle.generalProfile
+                                : activeDoc === 'EXECUTIVE'
+                                  ? bundle.executiveProfile
+                                  : undefined,
+                            fallbackMarkdown:
+                              activeDoc === 'GENERAL'
+                                ? bundle.generalResumeMarkdown || bundle.resumeMarkdown
+                                : activeDoc === 'RESUME'
+                                  ? bundle.resumeMarkdown
+                                  : activeDoc === 'PITCH'
+                                    ? bundle.coverPitch
+                                    : bundle.cvMarkdown,
+                          });
+                        } finally {
+                          setDownloadingType('');
+                        }
+                      }}
+                      className="inline-flex items-center gap-1.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-black px-4 py-2.5 rounded-xl cursor-pointer shadow disabled:opacity-60"
+                    >
+                      {downloadingType === 'pdf' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+                      <span>Download PDF (.pdf)</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={downloadingType !== ''}
+                      onClick={async () => {
+                        setDownloadingType('docx');
+                        try {
+                          const tplId = activeDoc === 'GENERAL' ? generalTemplate : selectedTemplate;
+                          const tpl = TEMPLATE_META[tplId] || TEMPLATE_META['navy-executive'];
+                          await downloadResumeDocx({
+                            fullName,
+                            email,
+                            phone: formattedDisplayPhone || phone,
+                            location,
+                            primaryHex: tpl.primary,
+                            filePrefix: activeDoc === 'GENERAL' ? 'Generalist_Resume' : activeDoc === 'EXECUTIVE' ? 'Tailored_Resume' : activeDoc,
+                            exec:
+                              activeDoc === 'GENERAL'
+                                ? bundle.generalProfile
+                                : activeDoc === 'EXECUTIVE'
+                                  ? bundle.executiveProfile
+                                  : undefined,
+                            fallbackMarkdown:
+                              activeDoc === 'GENERAL'
+                                ? bundle.generalResumeMarkdown || bundle.resumeMarkdown
+                                : activeDoc === 'RESUME'
+                                  ? bundle.resumeMarkdown
+                                  : activeDoc === 'PITCH'
+                                    ? bundle.coverPitch
+                                    : bundle.cvMarkdown,
+                          });
+                        } finally {
+                          setDownloadingType('');
+                        }
+                      }}
+                      className="inline-flex items-center gap-1.5 bg-blue-700 hover:bg-blue-800 text-white text-xs font-black px-4 py-2.5 rounded-xl cursor-pointer shadow disabled:opacity-60"
+                    >
+                      {downloadingType === 'docx' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+                      <span>Download Word (.docx)</span>
+                    </button>
+                    <button
+                      type="button"
                       onClick={() =>
                         openExecutivePdfPrint({
                           fullName,
@@ -1450,11 +1652,7 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
                       className="inline-flex items-center gap-1.5 bg-gradient-to-r from-[#0b2c54] to-emerald-600 hover:from-[#08203f] hover:to-emerald-700 text-white text-xs font-black px-4 py-2.5 rounded-xl cursor-pointer shadow"
                     >
                       <Printer className="w-3.5 h-3.5" />
-                      <span>
-                        {activeDoc === 'GENERAL'
-                          ? 'Save / Print Generalist PDF (Apply Anywhere)'
-                          : 'Save / Print Coloured Executive PDF'}
-                      </span>
+                      <span>Print Visual PDF</span>
                     </button>
                     {activeDoc !== 'GENERAL' && bundle.generalProfile && (
                       <button

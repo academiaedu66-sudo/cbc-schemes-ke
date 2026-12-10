@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import CvResumeGeneratorButton from '@/components/CvResumeGeneratorButton';
+import InterviewCoachButton from '@/components/InterviewCoachButton';
 
 export const metadata: Metadata = {
   title: 'AI Job-Link CV & Resume Generator Kenya (Executive Coloured PDF) | CBCMATERIALS.SHOP',
@@ -55,6 +56,7 @@ export default function CvGeneratorKenyaPage() {
         </p>
         <div className="flex flex-col items-center gap-3 pt-1">
           <CvResumeGeneratorButton />
+          <InterviewCoachButton />
           <a
             href={waShareHref}
             target="_blank"

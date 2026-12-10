@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { AdSlot, useMonetization } from '@/components/MonetizationEngine';
 import CvResumeGeneratorButton from '@/components/CvResumeGeneratorButton';
+import InterviewCoachButton from '@/components/InterviewCoachButton';
 
 interface HustlePlatform {
   id: string;
@@ -839,7 +840,8 @@ export default function HolidaySideHustlesHub({
 
   useEffect(() => {
     if (externalTriggerCount > 0) {
-      openSideHustles();
+      const id = setTimeout(() => openSideHustles(), 0);
+      return () => clearTimeout(id);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [externalTriggerCount]);
@@ -898,8 +900,9 @@ export default function HolidaySideHustlesHub({
           </div>
         </div>
 
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0">
+        <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5 shrink-0">
           <CvResumeGeneratorButton compact />
+          <InterviewCoachButton compact />
           <button
             type="button"
             onClick={openSideHustles}
