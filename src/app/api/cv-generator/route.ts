@@ -4,6 +4,7 @@ import { supabaseAdmin } from '@/lib/supabase';
 import { resolveGeminiApiKey } from '@/lib/counselling';
 import { formatPayHeroAuthHeader, getStoredPaymentConfig } from '@/lib/payment-config';
 import { verifyAdminPasswordString } from '@/lib/admin-auth';
+import { isCvFreePromoActive } from '@/lib/cv-promo';
 
 export const maxDuration = 60;
 
@@ -393,7 +394,7 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: 'Missing previewId.' }, { status: 400 });
       }
       const admin = isAdminAuthorized(req);
-      if (!admin) {
+      if (!admin && !isCvFreePromoActive()) {
         const checkoutId = String(body?.checkoutRequestId || '').trim();
         const payment = await checkPaidCvOrder(checkoutId);
         if (!payment.paid) {
@@ -435,10 +436,11 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true, store: updated });
     }
 
-    // action === 'preview' (free quarter-way preview) OR 'generate' (paid / admin full)
+    // action === 'preview' (free quarter-way preview) OR 'generate' (paid / admin / 24h free promo full)
     const isPreviewOnly = action === 'preview';
+    const freePromo = isCvFreePromoActive();
     const admin = isAdminAuthorized(req);
-    if (!isPreviewOnly && !admin) {
+    if (!isPreviewOnly && !admin && !freePromo) {
       const checkoutId = String(body?.checkoutRequestId || '').trim();
       const payment = await checkPaidCvOrder(checkoutId);
       if (!payment.paid) {
@@ -502,6 +504,15 @@ export async function POST(req: Request) {
     });
 
     if (isPreviewOnly) {
+      if (freePromo) {
+        return NextResponse.json({
+          ok: true,
+          freePromo: true,
+          unlocked: true,
+          fetchNote,
+          ...generated,
+        });
+      }
       const previewId = crypto.randomBytes(10).toString('hex');
       const fullPayload = {
         fetchNote,

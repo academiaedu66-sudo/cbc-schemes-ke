@@ -14,6 +14,7 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
+import { formatCvPromoRemaining, isCvFreePromoActive } from '@/lib/cv-promo';
 
 interface PreviewBundle {
   previewId: string;
@@ -145,6 +146,15 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
   const [errorMsg, setErrorMsg] = useState('');
   const [activeDoc, setActiveDoc] = useState<'CV' | 'RESUME' | 'PITCH'>('CV');
   const [copiedDoc, setCopiedDoc] = useState('');
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+
+  useEffect(() => {
+    const id = setInterval(() => setNowMs(Date.now()), 60_000);
+    return () => clearInterval(id);
+  }, []);
+
+  const freePromo = isCvFreePromoActive(nowMs);
+  const promoLeft = formatCvPromoRemaining(nowMs);
 
   const unlockFullPdf = async (paidCheckoutId: string) => {
     if (!preview) return;
@@ -248,6 +258,11 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
         setErrorMsg(data.error || 'Could not generate preview from that job link.');
         return;
       }
+      if (data?.unlocked && data?.cvMarkdown && data?.resumeMarkdown) {
+        setBundle(data);
+        setStep('DONE');
+        return;
+      }
       setPreview(data);
       setStep('PREVIEW');
     } catch {
@@ -303,7 +318,11 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
         }
       >
         <Sparkles className="w-4 h-4 shrink-0" />
-        <span>Paste Job Link → Generate Best CV &amp; Resume (KSh 1,500)</span>
+        <span suppressHydrationWarning>
+          {freePromo
+            ? 'Paste Job Link → Generate Best CV & Resume (FREE Today — 24h Offer)'
+            : 'Paste Job Link → Generate Best CV & Resume (KSh 1,500)'}
+        </span>
       </button>
 
       {open && (
@@ -315,8 +334,10 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
                   <FileText className="w-5 h-5" />
                   Coloured AI Job-Link CV &amp; Resume Generator
                 </h3>
-                <p className="text-xs text-indigo-100 mt-0.5">
-                  Preview 25% free • Unlock &amp; download the full coloured CV + Resume PDF for KSh 1,500
+                <p className="text-xs text-indigo-100 mt-0.5" suppressHydrationWarning>
+                  {freePromo
+                    ? `🎉 FREE for 24 hours (${promoLeft}) • Full coloured CV + 1-Page Resume PDF free today (normally KSh 1,500)`
+                    : 'Preview 25% free • Unlock & download the full coloured CV + Resume PDF for KSh 1,500'}
                 </p>
               </div>
               <button
@@ -361,8 +382,10 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
                   </div>
 
                   <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-3">
-                    <p className="text-xs font-black text-slate-900 uppercase tracking-wide">
-                      2. Your Contact Information (Used on Your CV, Resume &amp; M-Pesa)
+                    <p className="text-xs font-black text-slate-900 uppercase tracking-wide" suppressHydrationWarning>
+                      {freePromo
+                        ? '2. Your Contact Information (Used on Your CV & Resume)'
+                        : '2. Your Contact Information (Used on Your CV, Resume & M-Pesa)'}
                     </p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       <input
@@ -386,7 +409,11 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
                         required
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
-                        placeholder="M-Pesa Phone (e.g. 0712345678) *"
+                        placeholder={
+                          freePromo
+                            ? 'Phone Number (e.g. 0712345678) *'
+                            : 'M-Pesa Phone (e.g. 0712345678) *'
+                        }
                         className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl"
                       />
                       <input
@@ -447,7 +474,13 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
                     className="w-full inline-flex items-center justify-center gap-2 bg-gradient-to-r from-indigo-600 to-emerald-600 hover:from-indigo-700 hover:to-emerald-700 text-white font-black text-sm py-3.5 px-5 rounded-xl shadow-md transition cursor-pointer disabled:opacity-60"
                   >
                     {busyPreview ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
-                    <span>{busyPreview ? 'Reading Job Link & Drafting...' : 'Generate Coloured CV & Resume Preview (Free)'}</span>
+                    <span suppressHydrationWarning>
+                      {busyPreview
+                        ? 'Reading Job Link & Drafting...'
+                        : freePromo
+                          ? 'Generate Full Coloured CV & Resume PDF (FREE Today)'
+                          : 'Generate Coloured CV & Resume Preview (Free)'}
+                    </span>
                   </button>
                 </form>
               )}
