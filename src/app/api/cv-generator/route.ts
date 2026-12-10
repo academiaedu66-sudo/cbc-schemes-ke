@@ -12,6 +12,37 @@ const BUCKET = 'cbc-materials';
 const ADMIN_SIDEHUSTLES_KEY = '_system/admin-sidehustles-resume.json';
 const CV_PRICE_KES = 1500;
 
+export type ResumeTemplateId =
+  | 'navy-executive'
+  | 'emerald-sidebar'
+  | 'slate-minimalist'
+  | 'burgundy-split'
+  | 'royal-teal-modern';
+
+const RESUME_TEMPLATES: Array<{ id: ResumeTemplateId; name: string }> = [
+  { id: 'navy-executive', name: 'Deep Navy Executive (2-Column Banner)' },
+  { id: 'emerald-sidebar', name: 'Emerald Full-Height Sidebar' },
+  { id: 'slate-minimalist', name: 'Swiss Corporate Single-Column' },
+  { id: 'burgundy-split', name: 'Modern Burgundy Inverted Split' },
+  { id: 'royal-teal-modern', name: 'Royal Teal Modern Cards' },
+];
+
+let lastTemplateCursor = -1;
+
+function pickNextDistinctTemplate(avoidId?: string): { id: ResumeTemplateId; name: string } {
+  if (lastTemplateCursor < 0) {
+    lastTemplateCursor = crypto.randomInt(0, RESUME_TEMPLATES.length);
+  } else {
+    lastTemplateCursor = (lastTemplateCursor + 1) % RESUME_TEMPLATES.length;
+  }
+  let chosen = RESUME_TEMPLATES[lastTemplateCursor];
+  if (avoidId && chosen.id === avoidId) {
+    lastTemplateCursor = (lastTemplateCursor + 1) % RESUME_TEMPLATES.length;
+    chosen = RESUME_TEMPLATES[lastTemplateCursor];
+  }
+  return chosen;
+}
+
 export interface CandidateProfile {
   fullName: string;
   email: string;
@@ -1073,6 +1104,9 @@ export async function POST(req: Request) {
       );
     }
 
+    const avoidTemplateId = String(body?.lastTemplateId || '').trim();
+    const chosenTemplate = pickNextDistinctTemplate(avoidTemplateId);
+
     const generated = await generateWithGemini(profile, {
       companyName,
       roleTitle,
@@ -1087,12 +1121,16 @@ export async function POST(req: Request) {
           ok: true,
           freePromo: true,
           unlocked: true,
+          templateId: chosenTemplate.id,
+          templateName: chosenTemplate.name,
           fetchNote,
           ...generated,
         });
       }
       const previewId = crypto.randomBytes(10).toString('hex');
       const fullPayload = {
+        templateId: chosenTemplate.id,
+        templateName: chosenTemplate.name,
         fetchNote,
         ...generated,
       };
@@ -1106,6 +1144,8 @@ export async function POST(req: Request) {
         ok: true,
         previewOnly: true,
         previewId,
+        templateId: chosenTemplate.id,
+        templateName: chosenTemplate.name,
         provider: generated.provider,
         jobTitle: generated.jobTitle,
         companyName: generated.companyName,
@@ -1118,6 +1158,8 @@ export async function POST(req: Request) {
 
     return NextResponse.json({
       ok: true,
+      templateId: chosenTemplate.id,
+      templateName: chosenTemplate.name,
       fetchNote,
       ...generated,
     });

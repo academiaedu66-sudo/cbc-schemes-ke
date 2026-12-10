@@ -55,6 +55,74 @@ interface PreviewBundle {
   resumePreview: string;
 }
 
+type ResumeTemplateId =
+  | 'navy-executive'
+  | 'emerald-sidebar'
+  | 'slate-minimalist'
+  | 'burgundy-split'
+  | 'royal-teal-modern';
+
+const TEMPLATE_META: Record<
+  ResumeTemplateId,
+  {
+    name: string;
+    primary: string;
+    gradient: string;
+    softBg: string;
+    accentText: string;
+    layout: 'banner-left' | 'full-sidebar' | 'single-column' | 'inverted-right' | 'teal-cards';
+  }
+> = {
+  'navy-executive': {
+    name: 'Deep Navy Executive',
+    primary: '#0b2c54',
+    gradient: 'linear-gradient(135deg, #062142 0%, #0d3666 100%)',
+    softBg: '#eef4fb',
+    accentText: '#93c5fd',
+    layout: 'banner-left',
+  },
+  'emerald-sidebar': {
+    name: 'Emerald Full-Sidebar',
+    primary: '#064e3b',
+    gradient: 'linear-gradient(180deg, #064e3b 0%, #065f46 100%)',
+    softBg: '#ecfdf5',
+    accentText: '#6ee7b7',
+    layout: 'full-sidebar',
+  },
+  'slate-minimalist': {
+    name: 'Swiss Corporate Single-Column',
+    primary: '#0f172a',
+    gradient: 'linear-gradient(135deg, #0f172a 0%, #1e293b 100%)',
+    softBg: '#f1f5f9',
+    accentText: '#cbd5e1',
+    layout: 'single-column',
+  },
+  'burgundy-split': {
+    name: 'Modern Burgundy Split',
+    primary: '#7f1d1d',
+    gradient: 'linear-gradient(135deg, #5c1212 0%, #991b1b 100%)',
+    softBg: '#fef2f2',
+    accentText: '#fecaca',
+    layout: 'inverted-right',
+  },
+  'royal-teal-modern': {
+    name: 'Royal Teal Modern Cards',
+    primary: '#0f766e',
+    gradient: 'linear-gradient(135deg, #115e59 0%, #0d9488 100%)',
+    softBg: '#f0fdfa',
+    accentText: '#99f6e4',
+    layout: 'teal-cards',
+  },
+};
+
+const TEMPLATE_ORDER: ResumeTemplateId[] = [
+  'navy-executive',
+  'emerald-sidebar',
+  'slate-minimalist',
+  'burgundy-split',
+  'royal-teal-modern',
+];
+
 interface FullBundle {
   jobTitle: string;
   companyName: string;
@@ -62,6 +130,8 @@ interface FullBundle {
   cvMarkdown: string;
   resumeMarkdown: string;
   coverPitch: string;
+  templateId?: ResumeTemplateId;
+  templateName?: string;
   executiveProfile?: ExecutiveResumeProfile;
 }
 
@@ -129,6 +199,7 @@ function openExecutivePdfPrint(opts: {
   phone: string;
   location: string;
   photoDataUrl: string;
+  templateId?: ResumeTemplateId;
   exec?: ExecutiveResumeProfile;
   fallbackTitle: string;
   fallbackMarkdown: string;
@@ -140,17 +211,22 @@ function openExecutivePdfPrint(opts: {
   }
 
   const { fullName, email, phone, location, photoDataUrl, exec } = opts;
+  const tpl = TEMPLATE_META[opts.templateId || 'navy-executive'] || TEMPLATE_META['navy-executive'];
   const initials = escapeHtml(getInitials(fullName));
+  const avatarRadius = tpl.layout === 'teal-cards' ? '16px' : '9999px';
   const avatarHtml = photoDataUrl
-    ? `<img src="${photoDataUrl}" alt="${escapeHtml(fullName)}" style="width:112px;height:112px;border-radius:9999px;object-fit:cover;border:4px solid #ffffff;box-shadow:0 4px 12px rgba(0,0,0,0.3);" />`
-    : `<div style="width:112px;height:112px;border-radius:9999px;background:#1e4a80;border:4px solid #ffffff;color:#fff;display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:900;">${initials}</div>`;
+    ? `<img src="${photoDataUrl}" alt="${escapeHtml(fullName)}" style="width:108px;height:108px;border-radius:${avatarRadius};object-fit:cover;border:4px solid #ffffff;box-shadow:0 4px 12px rgba(0,0,0,0.28);" />`
+    : `<div style="width:108px;height:108px;border-radius:${avatarRadius};background:rgba(255,255,255,0.18);border:4px solid #ffffff;color:#fff;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:900;">${initials}</div>`;
 
   if (exec) {
     const orgBadge = escapeHtml(getInitials(exec.currentOrg || 'CO'));
+    const isSingleCol = tpl.layout === 'single-column';
+    const isInverted = tpl.layout === 'inverted-right';
+    const isFullSidebar = tpl.layout === 'full-sidebar';
     const skillsHtml = (exec.topSkills || [])
       .map(
         (s) =>
-          `<div style="display:flex;align-items:flex-start;gap:7px;margin:5px 0;font-size:11.5px;color:#1e293b;"><span style="display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:9999px;background:#0b2c54;color:#fff;font-size:9px;font-weight:900;flex-shrink:0;margin-top:1px;">✓</span><span>${escapeHtml(s)}</span></div>`
+          `<div style="display:flex;align-items:flex-start;gap:7px;margin:5px 0;font-size:11.5px;color:${isFullSidebar ? '#ecfdf5' : '#1e293b'};"><span style="display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:9999px;background:${isFullSidebar ? '#34d399' : tpl.primary};color:${isFullSidebar ? '#064e3b' : '#fff'};font-size:9px;font-weight:900;flex-shrink:0;margin-top:1px;">✓</span><span>${escapeHtml(s)}</span></div>`
       )
       .join('');
 
@@ -158,11 +234,11 @@ function openExecutivePdfPrint(opts: {
       .map(
         (ed) =>
           `<div style="display:flex;gap:10px;margin:10px 0;align-items:flex-start;">
-            <div style="min-width:42px;height:36px;border-radius:8px;background:#eef4fb;color:#0b2c54;font-weight:900;font-size:11px;display:flex;align-items:center;justify-content:center;">${escapeHtml(ed.badge || 'EDU')}</div>
+            <div style="min-width:42px;height:36px;border-radius:8px;background:${isFullSidebar ? 'rgba(255,255,255,0.14)' : tpl.softBg};color:${isFullSidebar ? '#fff' : tpl.primary};font-weight:900;font-size:11px;display:flex;align-items:center;justify-content:center;">${escapeHtml(ed.badge || 'EDU')}</div>
             <div>
-              <div style="font-weight:800;font-size:12px;color:#0f172a;">${escapeHtml(ed.institution)}</div>
-              <div style="font-size:11px;color:#334155;margin-top:2px;">${escapeHtml(ed.degree)}</div>
-              <div style="font-size:10.5px;color:#64748b;margin-top:1px;">${escapeHtml(ed.detail)}</div>
+              <div style="font-weight:800;font-size:12px;color:${isFullSidebar ? '#fff' : '#0f172a'};">${escapeHtml(ed.institution)}</div>
+              <div style="font-size:11px;color:${isFullSidebar ? '#d1fae5' : '#334155'};margin-top:2px;">${escapeHtml(ed.degree)}</div>
+              <div style="font-size:10.5px;color:${isFullSidebar ? '#a7f3d0' : '#64748b'};margin-top:1px;">${escapeHtml(ed.detail)}</div>
             </div>
           </div>`
       )
@@ -172,10 +248,10 @@ function openExecutivePdfPrint(opts: {
       .map(
         (co) =>
           `<div style="display:flex;gap:10px;margin:8px 0;align-items:center;">
-            <div style="min-width:38px;height:32px;border-radius:8px;background:#eef4fb;border:1px solid #cbd5e1;color:#0b2c54;font-weight:900;font-size:10px;display:flex;align-items:center;justify-content:center;">${escapeHtml(co.badge || 'ORG')}</div>
+            <div style="min-width:38px;height:32px;border-radius:8px;background:${isFullSidebar ? 'rgba(255,255,255,0.14)' : tpl.softBg};border:1px solid ${isFullSidebar ? 'rgba(255,255,255,0.2)' : '#cbd5e1'};color:${isFullSidebar ? '#fff' : tpl.primary};font-weight:900;font-size:10px;display:flex;align-items:center;justify-content:center;">${escapeHtml(co.badge || 'ORG')}</div>
             <div>
-              <div style="font-weight:800;font-size:11.5px;color:#0f172a;">${escapeHtml(co.name)}</div>
-              <div style="font-size:10.5px;color:#64748b;">${escapeHtml(co.subtitle)}</div>
+              <div style="font-weight:800;font-size:11.5px;color:${isFullSidebar ? '#fff' : '#0f172a'};">${escapeHtml(co.name)}</div>
+              <div style="font-size:10.5px;color:${isFullSidebar ? '#a7f3d0' : '#64748b'};">${escapeHtml(co.subtitle)}</div>
             </div>
           </div>`
       )
@@ -185,13 +261,13 @@ function openExecutivePdfPrint(opts: {
       .map(
         (ex) =>
           `<div style="display:grid;grid-template-columns:86px 40px 1fr;gap:10px;padding:10px 0;border-bottom:1px solid #e2e8f0;">
-            <div style="font-size:10.5px;color:#0b2c54;font-weight:700;line-height:1.35;">${escapeHtml(ex.period)}<div style="color:#64748b;font-weight:500;">(${escapeHtml(ex.duration)})</div></div>
-            <div style="width:36px;height:36px;border-radius:8px;background:#eef4fb;border:1px solid #cbd5e1;color:#0b2c54;font-weight:900;font-size:11px;display:flex;align-items:center;justify-content:center;">${escapeHtml(getInitials(ex.company))}</div>
+            <div style="font-size:10.5px;color:${tpl.primary};font-weight:700;line-height:1.35;">${escapeHtml(ex.period)}<div style="color:#64748b;font-weight:500;">(${escapeHtml(ex.duration)})</div></div>
+            <div style="width:36px;height:36px;border-radius:8px;background:${tpl.softBg};border:1px solid #cbd5e1;color:${tpl.primary};font-weight:900;font-size:11px;display:flex;align-items:center;justify-content:center;">${escapeHtml(getInitials(ex.company))}</div>
             <div>
               <div style="font-weight:800;font-size:12.5px;color:#0f172a;">${escapeHtml(ex.title)}</div>
               <div style="font-size:11px;color:#475569;margin:2px 0 5px;">${escapeHtml(ex.company)} • ${escapeHtml(ex.employmentType)} • ${escapeHtml(ex.location)}</div>
               ${(ex.bullets || []).map((b) => `<div style="font-size:11px;color:#1e293b;margin:2px 0;line-height:1.4;">• ${escapeHtml(b)}</div>`).join('')}
-              ${ex.skillsTag ? `<div style="font-size:10.5px;font-weight:700;color:#0b2c54;margin-top:5px;">◆ ${escapeHtml(ex.skillsTag)}</div>` : ''}
+              ${ex.skillsTag ? `<div style="font-size:10.5px;font-weight:700;color:${tpl.primary};margin-top:5px;">◆ ${escapeHtml(ex.skillsTag)}</div>` : ''}
             </div>
           </div>`
       )
@@ -200,84 +276,84 @@ function openExecutivePdfPrint(opts: {
     const footerHtml = (exec.toolsFooter || [])
       .map(
         (f) =>
-          `<div><div style="font-weight:800;font-size:11px;color:#0b2c54;margin-bottom:3px;">${escapeHtml(f.category)}</div><div style="font-size:10.5px;color:#475569;line-height:1.4;">${escapeHtml(f.items)}</div></div>`
+          `<div><div style="font-weight:800;font-size:11px;color:${tpl.primary};margin-bottom:3px;">${escapeHtml(f.category)}</div><div style="font-size:10.5px;color:#475569;line-height:1.4;">${escapeHtml(f.items)}</div></div>`
       )
       .join('');
+
+    const gridCols = isSingleCol ? '1fr' : isInverted ? '66% 34%' : '34% 66%';
+    const sidebarHtml = `<div class="sidebar" style="padding:22px 20px;${isFullSidebar ? `background:${tpl.gradient};color:#fff;` : `border-${isInverted ? 'left' : 'right'}:1px solid #e2e8f0;`}">
+      ${isFullSidebar ? `<div style="text-align:center;margin-bottom:16px;">${avatarHtml}<div style="font-size:20px;font-weight:900;margin-top:10px;">${escapeHtml(fullName)}</div><div style="font-size:11.5px;color:${tpl.accentText};margin-top:2px;">${escapeHtml(exec.headline)}</div><div style="font-size:10.5px;color:#d1fae5;margin-top:6px;">${escapeHtml(location)}<br/>${escapeHtml(phone)} • ${escapeHtml(email)}</div></div>` : ''}
+      <div class="sec-title" style="color:${isFullSidebar ? '#a7f3d0' : tpl.primary};"><span class="sec-dot" style="background:${isFullSidebar ? '#34d399' : tpl.primary};color:${isFullSidebar ? '#064e3b' : '#fff'};">👤</span> ABOUT</div>
+      ${(exec.aboutParagraphs || []).map((p) => `<p style="font-size:11.5px;line-height:1.5;color:${isFullSidebar ? '#ecfdf5' : '#334155'};margin:6px 0;">${escapeHtml(p)}</p>`).join('')}
+      <div class="sec-title" style="color:${isFullSidebar ? '#a7f3d0' : tpl.primary};"><span class="sec-dot" style="background:${isFullSidebar ? '#34d399' : tpl.primary};color:${isFullSidebar ? '#064e3b' : '#fff'};">⚙</span> TOP SKILLS &amp; EXPERTISE</div>
+      ${skillsHtml}
+      <div class="sec-title" style="color:${isFullSidebar ? '#a7f3d0' : tpl.primary};"><span class="sec-dot" style="background:${isFullSidebar ? '#34d399' : tpl.primary};color:${isFullSidebar ? '#064e3b' : '#fff'};">🎓</span> EDUCATION</div>
+      ${eduHtml}
+      ${companiesHtml ? `<div class="sec-title" style="color:${isFullSidebar ? '#a7f3d0' : tpl.primary};"><span class="sec-dot" style="background:${isFullSidebar ? '#34d399' : tpl.primary};color:${isFullSidebar ? '#064e3b' : '#fff'};">🏢</span> COMPANIES</div>${companiesHtml}` : ''}
+      <div class="overview-box" style="background:${isFullSidebar ? 'rgba(255,255,255,0.12)' : tpl.softBg};color:${isFullSidebar ? '#ecfdf5' : '#1e293b'};">
+        <div style="font-weight:900;font-size:11px;color:${isFullSidebar ? '#a7f3d0' : tpl.primary};margin-bottom:4px;">★ PROFILE OVERVIEW</div>
+        ${escapeHtml(exec.profileOverview)}
+      </div>
+    </div>`;
+
+    const mainExpHtml = `<div class="right" style="padding:22px 26px;">
+      <div class="sec-title" style="color:${tpl.primary};"><span class="sec-dot" style="background:${tpl.primary};">💼</span> PROFESSIONAL EXPERIENCE (${(exec.experience || []).length})</div>
+      ${expHtml}
+    </div>`;
+
+    const bannerHtml = isFullSidebar
+      ? ''
+      : `<div class="banner" style="background:${tpl.gradient};">
+      <div class="banner-left">
+        ${avatarHtml}
+        <div>
+          <div style="font-size:28px;font-weight:900;letter-spacing:-0.01em;">${escapeHtml(fullName)} <span style="font-size:16px;color:${tpl.accentText};">✔</span></div>
+          <div style="font-size:14px;color:#ffffff;opacity:0.92;font-weight:600;margin-top:2px;">${escapeHtml(exec.headline)}</div>
+          <div style="font-size:11.5px;color:${tpl.accentText};margin-top:6px;">${escapeHtml(exec.currentOrg)} • ${escapeHtml(location)}</div>
+          <div style="font-size:11px;color:#ffffff;opacity:0.85;margin-top:3px;">${escapeHtml(phone)} • ${escapeHtml(email)}</div>
+        </div>
+      </div>
+      <div style="min-width:210px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.22);border-radius:10px;padding:12px 14px;">
+        <div style="font-size:10px;letter-spacing:0.08em;color:${tpl.accentText};font-weight:800;margin-bottom:6px;">CURRENT ROLE</div>
+        <div style="display:flex;gap:10px;align-items:center;">
+          <div style="width:42px;height:42px;border-radius:8px;background:#fff;color:${tpl.primary};font-weight:900;font-size:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">${orgBadge}</div>
+          <div>
+            <div style="font-size:12.5px;font-weight:800;color:#fff;line-height:1.25;">${escapeHtml(exec.currentRoleTitle)}</div>
+            <div style="font-size:11px;color:#fff;opacity:0.9;margin-top:2px;">${escapeHtml(exec.currentOrg)}</div>
+            <div style="font-size:10px;color:${tpl.accentText};margin-top:1px;">${escapeHtml(exec.currentPeriod)}</div>
+          </div>
+        </div>
+      </div>
+    </div>`;
 
     win.document.write(`<!doctype html>
 <html>
 <head>
   <meta charset="utf-8" />
-  <title>${escapeHtml(fullName)} — Executive Resume</title>
+  <title>${escapeHtml(fullName)} — ${escapeHtml(tpl.name)} Resume</title>
   <style>
     * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
     body { font-family: 'Segoe UI', Arial, sans-serif; margin: 0; padding: 18px; background: #e2e8f0; color: #0f172a; }
     .page { max-width: 860px; margin: 0 auto; background: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 12px 32px rgba(15,23,42,0.18); }
-    .banner { background: linear-gradient(135deg, #062142 0%, #0d3666 100%); color: #ffffff; padding: 24px 28px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+    .banner { color: #ffffff; padding: 24px 28px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
     .banner-left { display: flex; align-items: center; gap: 18px; }
-    .body { display: grid; grid-template-columns: 34% 66%; }
-    .left { padding: 22px 20px 22px 26px; border-right: 1px solid #e2e8f0; }
-    .right { padding: 22px 26px 22px 22px; }
-    .sec-title { display: flex; align-items: center; gap: 8px; font-weight: 900; font-size: 12px; letter-spacing: 0.05em; color: #0b2c54; text-transform: uppercase; margin: 16px 0 8px; }
+    .body { display: grid; grid-template-columns: ${gridCols}; }
+    .sec-title { display: flex; align-items: center; gap: 8px; font-weight: 900; font-size: 12px; letter-spacing: 0.05em; text-transform: uppercase; margin: 16px 0 8px; }
     .sec-title:first-child { margin-top: 0; }
-    .sec-dot { width: 22px; height: 22px; border-radius: 9999px; background: #0b2c54; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; }
-    .overview-box { margin-top: 16px; background: #eef4fb; border-radius: 10px; padding: 12px 14px; font-size: 11px; line-height: 1.5; color: #1e293b; }
+    .sec-dot { width: 22px; height: 22px; border-radius: 9999px; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; }
+    .overview-box { margin-top: 16px; border-radius: 10px; padding: 12px 14px; font-size: 11px; line-height: 1.5; }
     .footer { border-top: 1px solid #e2e8f0; background: #f8fafc; padding: 16px 26px; display: grid; grid-template-columns: 140px repeat(4, 1fr); gap: 14px; align-items: start; }
     @media print { body { background: #fff; padding: 0; } .page { box-shadow: none; border-radius: 0; } }
   </style>
 </head>
 <body>
   <div class="page">
-    <div class="banner">
-      <div class="banner-left">
-        ${avatarHtml}
-        <div>
-          <div style="font-size:28px;font-weight:900;letter-spacing:-0.01em;">${escapeHtml(fullName)} <span style="font-size:16px;color:#93c5fd;">✔</span></div>
-          <div style="font-size:14px;color:#dbeafe;font-weight:600;margin-top:2px;">${escapeHtml(exec.headline)}</div>
-          <div style="font-size:11.5px;color:#bfdbfe;margin-top:6px;">${escapeHtml(exec.currentOrg)} • ${escapeHtml(location)}</div>
-          <div style="font-size:11px;color:#93c5fd;margin-top:3px;">${escapeHtml(phone)} • ${escapeHtml(email)}</div>
-        </div>
-      </div>
-      <div style="min-width:210px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:10px;padding:12px 14px;">
-        <div style="font-size:10px;letter-spacing:0.08em;color:#93c5fd;font-weight:800;margin-bottom:6px;">CURRENT ROLE</div>
-        <div style="display:flex;gap:10px;align-items:center;">
-          <div style="width:42px;height:42px;border-radius:8px;background:#fff;color:#0b2c54;font-weight:900;font-size:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">${orgBadge}</div>
-          <div>
-            <div style="font-size:12.5px;font-weight:800;color:#fff;line-height:1.25;">${escapeHtml(exec.currentRoleTitle)}</div>
-            <div style="font-size:11px;color:#dbeafe;margin-top:2px;">${escapeHtml(exec.currentOrg)}</div>
-            <div style="font-size:10px;color:#93c5fd;margin-top:1px;">${escapeHtml(exec.currentPeriod)}</div>
-          </div>
-        </div>
-      </div>
-    </div>
-
+    ${bannerHtml}
     <div class="body">
-      <div class="left">
-        <div class="sec-title"><span class="sec-dot">👤</span> ABOUT</div>
-        ${(exec.aboutParagraphs || []).map((p) => `<p style="font-size:11.5px;line-height:1.5;color:#334155;margin:6px 0;">${escapeHtml(p)}</p>`).join('')}
-
-        <div class="sec-title"><span class="sec-dot">⚙</span> TOP SKILLS &amp; EXPERTISE</div>
-        ${skillsHtml}
-
-        <div class="sec-title"><span class="sec-dot">🎓</span> EDUCATION</div>
-        ${eduHtml}
-
-        ${companiesHtml ? `<div class="sec-title"><span class="sec-dot">🏢</span> COMPANIES</div>${companiesHtml}` : ''}
-
-        <div class="overview-box">
-          <div style="font-weight:900;font-size:11px;color:#0b2c54;margin-bottom:4px;">★ PROFILE OVERVIEW</div>
-          ${escapeHtml(exec.profileOverview)}
-        </div>
-      </div>
-
-      <div class="right">
-        <div class="sec-title"><span class="sec-dot">💼</span> PROFESSIONAL EXPERIENCE (${(exec.experience || []).length})</div>
-        ${expHtml}
-      </div>
+      ${isInverted ? `${mainExpHtml}${sidebarHtml}` : `${sidebarHtml}${mainExpHtml}`}
     </div>
-
     <div class="footer">
-      <div class="sec-title" style="margin:0;"><span class="sec-dot">💻</span> TOOLS &amp; STACK</div>
+      <div class="sec-title" style="margin:0;color:${tpl.primary};"><span class="sec-dot" style="background:${tpl.primary};">💻</span> TOOLS &amp; STACK</div>
       ${footerHtml}
     </div>
   </div>
@@ -353,6 +429,7 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
   const [statusMsg, setStatusMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [activeDoc, setActiveDoc] = useState<'EXECUTIVE' | 'CV' | 'RESUME' | 'PITCH'>('EXECUTIVE');
+  const [selectedTemplate, setSelectedTemplate] = useState<ResumeTemplateId>('navy-executive');
   const [copiedDoc, setCopiedDoc] = useState('');
   const [nowMs, setNowMs] = useState<number>(0);
 
@@ -496,7 +573,9 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
 
     setBusyPreview(true);
     try {
+      let lastTemplateId = '';
       try {
+        lastTemplateId = window.localStorage.getItem('cbc_last_cv_template') || '';
         window.localStorage.setItem(
           'cbc_lead_profile',
           JSON.stringify({ fullName: fullName.trim(), email: email.trim(), phone: phone.trim() })
@@ -507,6 +586,7 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           action: 'preview',
+          lastTemplateId,
           jobUrl: jobUrl.trim(),
           jobDescription: jobDescription.trim(),
           profile: {
@@ -527,6 +607,12 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
       if (!res.ok) {
         setErrorMsg(data.error || 'Could not generate preview from that job link.');
         return;
+      }
+      if (data?.templateId && TEMPLATE_META[data.templateId as ResumeTemplateId]) {
+        setSelectedTemplate(data.templateId as ResumeTemplateId);
+        try {
+          window.localStorage.setItem('cbc_last_cv_template', String(data.templateId));
+        } catch { }
       }
       if (data?.unlocked && data?.cvMarkdown && data?.resumeMarkdown) {
         setBundle(data);
@@ -966,91 +1052,88 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
                         </button>
                       ))}
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setStep('FORM')}
-                      className="text-xs font-bold text-[#0b2c54] hover:underline cursor-pointer"
-                    >
-                      Edit Profile / New Job
-                    </button>
+                    <div className="flex items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const idx = TEMPLATE_ORDER.indexOf(selectedTemplate);
+                          const next = TEMPLATE_ORDER[(idx + 1) % TEMPLATE_ORDER.length];
+                          setSelectedTemplate(next);
+                        }}
+                        className="text-xs font-black px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 cursor-pointer"
+                      >
+                        🎨 Format: {TEMPLATE_META[selectedTemplate].name} (Switch)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setStep('FORM')}
+                        className="text-xs font-bold text-[#0b2c54] hover:underline cursor-pointer"
+                      >
+                        Edit Profile / New Job
+                      </button>
+                    </div>
                   </div>
 
                   {activeDoc === 'EXECUTIVE' && bundle.executiveProfile ? (
-                    <div className="rounded-2xl overflow-hidden border border-slate-300 shadow-lg bg-white">
-                      {/* Deep Navy Executive Banner */}
-                      <div className="bg-gradient-to-r from-[#062142] via-[#0b2c54] to-[#0d3666] text-white p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                        <div className="flex items-center gap-4">
-                          {photoDataUrl ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img
-                              src={photoDataUrl}
-                              alt={fullName}
-                              className="w-20 h-20 rounded-full object-cover border-4 border-white shadow-md shrink-0"
-                            />
-                          ) : (
-                            <div className="w-20 h-20 rounded-full bg-[#1e4a80] border-4 border-white text-white font-black text-2xl flex items-center justify-center shrink-0">
-                              {getInitials(fullName)}
+                    (() => {
+                      const tpl = TEMPLATE_META[selectedTemplate] || TEMPLATE_META['navy-executive'];
+                      const isFullSidebar = tpl.layout === 'full-sidebar';
+                      const isSingleCol = tpl.layout === 'single-column';
+                      const isInverted = tpl.layout === 'inverted-right';
+                      const sidebarEl = (
+                        <div
+                          className={`${isSingleCol ? 'md:col-span-12' : 'md:col-span-4'} p-4 sm:p-5 border-b md:border-b-0 ${isInverted ? 'md:border-l' : 'md:border-r'} border-slate-200 space-y-4`}
+                          style={isFullSidebar ? { background: tpl.gradient, color: '#fff' } : undefined}
+                        >
+                          {isFullSidebar && (
+                            <div className="text-center pb-2 border-b border-white/15">
+                              {photoDataUrl ? (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img
+                                  src={photoDataUrl}
+                                  alt={fullName}
+                                  className="w-20 h-20 rounded-full object-cover border-4 border-white shadow-md mx-auto"
+                                />
+                              ) : (
+                                <div className="w-20 h-20 rounded-full bg-white/15 border-4 border-white text-white font-black text-2xl flex items-center justify-center mx-auto">
+                                  {getInitials(fullName)}
+                                </div>
+                              )}
+                              <h4 className="text-lg font-black mt-2">{fullName}</h4>
+                              <p className="text-xs text-emerald-200">{bundle.executiveProfile.headline}</p>
+                              <p className="text-[11px] text-emerald-100 mt-1">{location}</p>
+                              <p className="text-[10.5px] text-emerald-200">{formattedDisplayPhone || phone} • {email}</p>
                             </div>
                           )}
-                          <div>
-                            <h4 className="text-xl sm:text-2xl font-black tracking-tight flex items-center gap-1.5">
-                              <span>{fullName}</span>
-                              <ShieldCheck className="w-5 h-5 text-sky-300 shrink-0" />
-                            </h4>
-                            <p className="text-xs sm:text-sm font-semibold text-sky-100">
-                              {bundle.executiveProfile.headline}
-                            </p>
-                            <p className="text-[11px] text-sky-200 mt-1">
-                              {bundle.executiveProfile.currentOrg} • {location}
-                            </p>
-                            <p className="text-[11px] text-sky-300">
-                              {formattedDisplayPhone || phone} • {email}
-                            </p>
-                          </div>
-                        </div>
 
-                        <div className="bg-white/10 border border-white/20 rounded-xl p-3 min-w-[210px]">
-                          <p className="text-[10px] font-black tracking-wider text-sky-200 uppercase mb-1.5">
-                            Current Role
-                          </p>
-                          <div className="flex items-center gap-2.5">
-                            <div className="w-10 h-10 rounded-lg bg-white text-[#0b2c54] font-black text-xs flex items-center justify-center shrink-0">
-                              {getInitials(bundle.executiveProfile.currentOrg || 'CO')}
-                            </div>
-                            <div className="text-xs">
-                              <p className="font-black text-white leading-tight">
-                                {bundle.executiveProfile.currentRoleTitle}
-                              </p>
-                              <p className="text-[11px] text-sky-100">{bundle.executiveProfile.currentOrg}</p>
-                              <p className="text-[10px] text-sky-300">{bundle.executiveProfile.currentPeriod}</p>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Two-Column Executive Body */}
-                      <div className="grid grid-cols-1 md:grid-cols-12">
-                        {/* Left Sidebar */}
-                        <div className="md:col-span-4 p-4 sm:p-5 border-b md:border-b-0 md:border-r border-slate-200 space-y-4">
                           <div className="space-y-1.5">
-                            <h5 className="text-xs font-black uppercase tracking-wider text-[#0b2c54] flex items-center gap-1.5">
+                            <h5
+                              className="text-xs font-black uppercase tracking-wider flex items-center gap-1.5"
+                              style={{ color: isFullSidebar ? '#a7f3d0' : tpl.primary }}
+                            >
                               <User className="w-3.5 h-3.5" /> About
                             </h5>
                             {(bundle.executiveProfile.aboutParagraphs || []).map((p, idx) => (
-                              <p key={idx} className="text-[11.5px] text-slate-700 leading-relaxed">
+                              <p key={idx} className={`text-[11.5px] leading-relaxed ${isFullSidebar ? 'text-emerald-50' : 'text-slate-700'}`}>
                                 {p}
                               </p>
                             ))}
                           </div>
 
                           <div className="space-y-1.5">
-                            <h5 className="text-xs font-black uppercase tracking-wider text-[#0b2c54] flex items-center gap-1.5">
+                            <h5
+                              className="text-xs font-black uppercase tracking-wider flex items-center gap-1.5"
+                              style={{ color: isFullSidebar ? '#a7f3d0' : tpl.primary }}
+                            >
                               <Sparkles className="w-3.5 h-3.5" /> Top Skills &amp; Expertise
                             </h5>
                             <ul className="space-y-1">
                               {(bundle.executiveProfile.topSkills || []).map((skill, idx) => (
-                                <li key={idx} className="flex items-start gap-2 text-[11.5px] text-slate-800">
-                                  <span className="w-4 h-4 rounded-full bg-[#0b2c54] text-white text-[9px] font-black inline-flex items-center justify-center shrink-0 mt-0.5">
+                                <li key={idx} className={`flex items-start gap-2 text-[11.5px] ${isFullSidebar ? 'text-emerald-50' : 'text-slate-800'}`}>
+                                  <span
+                                    className="w-4 h-4 rounded-full text-[9px] font-black inline-flex items-center justify-center shrink-0 mt-0.5"
+                                    style={{ background: isFullSidebar ? '#34d399' : tpl.primary, color: isFullSidebar ? '#064e3b' : '#fff' }}
+                                  >
                                     ✓
                                   </span>
                                   <span>{skill}</span>
@@ -1060,18 +1143,24 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
                           </div>
 
                           <div className="space-y-2">
-                            <h5 className="text-xs font-black uppercase tracking-wider text-[#0b2c54] flex items-center gap-1.5">
+                            <h5
+                              className="text-xs font-black uppercase tracking-wider flex items-center gap-1.5"
+                              style={{ color: isFullSidebar ? '#a7f3d0' : tpl.primary }}
+                            >
                               <GraduationCap className="w-3.5 h-3.5" /> Education
                             </h5>
                             {(bundle.executiveProfile.education || []).map((ed, idx) => (
                               <div key={idx} className="flex items-start gap-2.5">
-                                <div className="min-w-[38px] h-9 rounded-lg bg-[#eef4fb] text-[#0b2c54] font-black text-[10px] flex items-center justify-center px-1">
+                                <div
+                                  className="min-w-[38px] h-9 rounded-lg font-black text-[10px] flex items-center justify-center px-1"
+                                  style={{ background: isFullSidebar ? 'rgba(255,255,255,0.14)' : tpl.softBg, color: isFullSidebar ? '#fff' : tpl.primary }}
+                                >
                                   {ed.badge}
                                 </div>
                                 <div className="text-[11px]">
-                                  <p className="font-black text-slate-900">{ed.institution}</p>
-                                  <p className="text-slate-700">{ed.degree}</p>
-                                  <p className="text-slate-500 text-[10.5px]">{ed.detail}</p>
+                                  <p className={`font-black ${isFullSidebar ? 'text-white' : 'text-slate-900'}`}>{ed.institution}</p>
+                                  <p className={isFullSidebar ? 'text-emerald-100' : 'text-slate-700'}>{ed.degree}</p>
+                                  <p className={`text-[10.5px] ${isFullSidebar ? 'text-emerald-200' : 'text-slate-500'}`}>{ed.detail}</p>
                                 </div>
                               </div>
                             ))}
@@ -1079,36 +1168,56 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
 
                           {bundle.executiveProfile.companies && bundle.executiveProfile.companies.length > 0 && (
                             <div className="space-y-2">
-                              <h5 className="text-xs font-black uppercase tracking-wider text-[#0b2c54] flex items-center gap-1.5">
+                              <h5
+                                className="text-xs font-black uppercase tracking-wider flex items-center gap-1.5"
+                                style={{ color: isFullSidebar ? '#a7f3d0' : tpl.primary }}
+                              >
                                 <Briefcase className="w-3.5 h-3.5" /> Companies
                               </h5>
                               {bundle.executiveProfile.companies.map((co, idx) => (
                                 <div key={idx} className="flex items-center gap-2.5">
-                                  <div className="min-w-[36px] h-8 rounded-lg bg-[#eef4fb] border border-slate-200 text-[#0b2c54] font-black text-[10px] flex items-center justify-center px-1">
+                                  <div
+                                    className="min-w-[36px] h-8 rounded-lg border font-black text-[10px] flex items-center justify-center px-1"
+                                    style={{
+                                      background: isFullSidebar ? 'rgba(255,255,255,0.14)' : tpl.softBg,
+                                      borderColor: isFullSidebar ? 'rgba(255,255,255,0.2)' : '#e2e8f0',
+                                      color: isFullSidebar ? '#fff' : tpl.primary,
+                                    }}
+                                  >
                                     {co.badge}
                                   </div>
                                   <div className="text-[11px]">
-                                    <p className="font-black text-slate-900 leading-tight">{co.name}</p>
-                                    <p className="text-slate-500 text-[10px]">{co.subtitle}</p>
+                                    <p className={`font-black leading-tight ${isFullSidebar ? 'text-white' : 'text-slate-900'}`}>{co.name}</p>
+                                    <p className={`text-[10px] ${isFullSidebar ? 'text-emerald-200' : 'text-slate-500'}`}>{co.subtitle}</p>
                                   </div>
                                 </div>
                               ))}
                             </div>
                           )}
 
-                          <div className="bg-[#eef4fb] rounded-xl p-3 space-y-1">
-                            <h5 className="text-[11px] font-black uppercase tracking-wider text-[#0b2c54] flex items-center gap-1">
+                          <div
+                            className="rounded-xl p-3 space-y-1"
+                            style={{ background: isFullSidebar ? 'rgba(255,255,255,0.12)' : tpl.softBg }}
+                          >
+                            <h5
+                              className="text-[11px] font-black uppercase tracking-wider flex items-center gap-1"
+                              style={{ color: isFullSidebar ? '#a7f3d0' : tpl.primary }}
+                            >
                               <Star className="w-3.5 h-3.5" /> Profile Overview
                             </h5>
-                            <p className="text-[11px] text-slate-700 leading-relaxed">
+                            <p className={`text-[11px] leading-relaxed ${isFullSidebar ? 'text-emerald-50' : 'text-slate-700'}`}>
                               {bundle.executiveProfile.profileOverview}
                             </p>
                           </div>
                         </div>
+                      );
 
-                        {/* Right Experience Timeline */}
-                        <div className="md:col-span-8 p-4 sm:p-5 space-y-3">
-                          <h5 className="text-xs font-black uppercase tracking-wider text-[#0b2c54] flex items-center gap-1.5">
+                      const expEl = (
+                        <div className={`${isSingleCol ? 'md:col-span-12' : 'md:col-span-8'} p-4 sm:p-5 space-y-3`}>
+                          <h5
+                            className="text-xs font-black uppercase tracking-wider flex items-center gap-1.5"
+                            style={{ color: tpl.primary }}
+                          >
                             <Briefcase className="w-3.5 h-3.5" /> Professional Experience (
                             {(bundle.executiveProfile.experience || []).length})
                           </h5>
@@ -1116,11 +1225,14 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
                             {(bundle.executiveProfile.experience || []).map((ex, idx) => (
                               <div key={idx} className="py-3 grid grid-cols-1 sm:grid-cols-12 gap-2.5">
                                 <div className="sm:col-span-3 text-[11px]">
-                                  <p className="font-bold text-[#0b2c54]">{ex.period}</p>
+                                  <p className="font-bold" style={{ color: tpl.primary }}>{ex.period}</p>
                                   <p className="text-slate-500 text-[10.5px]">({ex.duration})</p>
                                 </div>
                                 <div className="sm:col-span-9 flex items-start gap-2.5">
-                                  <div className="w-8 h-8 rounded-lg bg-[#eef4fb] border border-slate-200 text-[#0b2c54] font-black text-[10px] flex items-center justify-center shrink-0">
+                                  <div
+                                    className="w-8 h-8 rounded-lg border border-slate-200 font-black text-[10px] flex items-center justify-center shrink-0"
+                                    style={{ background: tpl.softBg, color: tpl.primary }}
+                                  >
                                     {getInitials(ex.company)}
                                   </div>
                                   <div className="space-y-1 text-xs">
@@ -1134,7 +1246,7 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
                                       ))}
                                     </ul>
                                     {ex.skillsTag && (
-                                      <p className="text-[10.5px] font-bold text-[#0b2c54] pt-0.5">
+                                      <p className="text-[10.5px] font-bold pt-0.5" style={{ color: tpl.primary }}>
                                         ◆ {ex.skillsTag}
                                       </p>
                                     )}
@@ -1144,18 +1256,95 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
                             ))}
                           </div>
                         </div>
-                      </div>
+                      );
 
-                      {/* Bottom Tools Footer */}
-                      <div className="border-t border-slate-200 bg-slate-50 px-5 py-3.5 grid grid-cols-2 sm:grid-cols-4 gap-3">
-                        {(bundle.executiveProfile.toolsFooter || []).map((f, idx) => (
-                          <div key={idx} className="text-[11px]">
-                            <p className="font-black text-[#0b2c54]">{f.category}</p>
-                            <p className="text-slate-600 text-[10.5px] leading-snug mt-0.5">{f.items}</p>
+                      return (
+                        <div className="rounded-2xl overflow-hidden border border-slate-300 shadow-lg bg-white">
+                          {!isFullSidebar && (
+                            <div
+                              className="text-white p-5 flex flex-col md:flex-row md:items-center justify-between gap-4"
+                              style={{ background: tpl.gradient }}
+                            >
+                              <div className="flex items-center gap-4">
+                                {photoDataUrl ? (
+                                  // eslint-disable-next-line @next/next/no-img-element
+                                  <img
+                                    src={photoDataUrl}
+                                    alt={fullName}
+                                    className={`w-20 h-20 ${tpl.layout === 'teal-cards' ? 'rounded-2xl' : 'rounded-full'} object-cover border-4 border-white shadow-md shrink-0`}
+                                  />
+                                ) : (
+                                  <div
+                                    className={`w-20 h-20 ${tpl.layout === 'teal-cards' ? 'rounded-2xl' : 'rounded-full'} bg-white/15 border-4 border-white text-white font-black text-2xl flex items-center justify-center shrink-0`}
+                                  >
+                                    {getInitials(fullName)}
+                                  </div>
+                                )}
+                                <div>
+                                  <h4 className="text-xl sm:text-2xl font-black tracking-tight flex items-center gap-1.5">
+                                    <span>{fullName}</span>
+                                    <ShieldCheck className="w-5 h-5 shrink-0" style={{ color: tpl.accentText }} />
+                                  </h4>
+                                  <p className="text-xs sm:text-sm font-semibold opacity-90">
+                                    {bundle.executiveProfile.headline}
+                                  </p>
+                                  <p className="text-[11px] mt-1" style={{ color: tpl.accentText }}>
+                                    {bundle.executiveProfile.currentOrg} • {location}
+                                  </p>
+                                  <p className="text-[11px] opacity-85">
+                                    {formattedDisplayPhone || phone} • {email}
+                                  </p>
+                                </div>
+                              </div>
+
+                              <div className="bg-white/10 border border-white/20 rounded-xl p-3 min-w-[210px]">
+                                <p className="text-[10px] font-black tracking-wider uppercase mb-1.5" style={{ color: tpl.accentText }}>
+                                  Current Role
+                                </p>
+                                <div className="flex items-center gap-2.5">
+                                  <div
+                                    className="w-10 h-10 rounded-lg bg-white font-black text-xs flex items-center justify-center shrink-0"
+                                    style={{ color: tpl.primary }}
+                                  >
+                                    {getInitials(bundle.executiveProfile.currentOrg || 'CO')}
+                                  </div>
+                                  <div className="text-xs">
+                                    <p className="font-black text-white leading-tight">
+                                      {bundle.executiveProfile.currentRoleTitle}
+                                    </p>
+                                    <p className="text-[11px] opacity-90">{bundle.executiveProfile.currentOrg}</p>
+                                    <p className="text-[10px]" style={{ color: tpl.accentText }}>{bundle.executiveProfile.currentPeriod}</p>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          )}
+
+                          <div className="grid grid-cols-1 md:grid-cols-12">
+                            {isInverted ? (
+                              <>
+                                {expEl}
+                                {sidebarEl}
+                              </>
+                            ) : (
+                              <>
+                                {sidebarEl}
+                                {expEl}
+                              </>
+                            )}
                           </div>
-                        ))}
-                      </div>
-                    </div>
+
+                          <div className="border-t border-slate-200 bg-slate-50 px-5 py-3.5 grid grid-cols-2 sm:grid-cols-4 gap-3">
+                            {(bundle.executiveProfile.toolsFooter || []).map((f, idx) => (
+                              <div key={idx} className="text-[11px]">
+                                <p className="font-black" style={{ color: tpl.primary }}>{f.category}</p>
+                                <p className="text-slate-600 text-[10.5px] leading-snug mt-0.5">{f.items}</p>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })()
                   ) : (
                     <div className="rounded-2xl overflow-hidden border border-slate-300 shadow-sm bg-white">
                       <div className="bg-[#0b2c54] text-white px-5 py-4">
@@ -1187,6 +1376,7 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
                           phone: formattedDisplayPhone || phone,
                           location,
                           photoDataUrl,
+                          templateId: selectedTemplate,
                           exec: activeDoc === 'EXECUTIVE' ? bundle.executiveProfile : undefined,
                           fallbackTitle: activeDoc === 'RESUME' ? 'Resume' : 'Curriculum Vitae',
                           fallbackMarkdown:
