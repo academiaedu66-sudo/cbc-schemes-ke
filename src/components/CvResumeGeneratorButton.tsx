@@ -277,13 +277,6 @@ function openExecutivePdfPrint(opts: {
       )
       .join('');
 
-    const footerHtml = (exec.toolsFooter || [])
-      .map(
-        (f) =>
-          `<div><div style="font-weight:800;font-size:11px;color:${tpl.primary};margin-bottom:3px;">${escapeHtml(f.category)}</div><div style="font-size:10.5px;color:#475569;line-height:1.4;">${escapeHtml(f.items)}</div></div>`
-      )
-      .join('');
-
     const gridCols = isSingleCol ? '1fr' : isInverted ? '66% 34%' : '34% 66%';
     const sidebarHtml = `<div class="sidebar" style="padding:22px 20px;${isFullSidebar ? `background:${tpl.gradient};color:#fff;` : `border-${isInverted ? 'left' : 'right'}:1px solid #e2e8f0;`}">
       ${isFullSidebar ? `<div style="text-align:center;margin-bottom:16px;">${avatarHtml}<div style="font-size:20px;font-weight:900;margin-top:10px;">${escapeHtml(fullName)}</div><div style="font-size:11.5px;color:${tpl.accentText};margin-top:2px;">${escapeHtml(exec.headline)}</div><div style="font-size:10.5px;color:#d1fae5;margin-top:6px;">${escapeHtml(location)}<br/>${escapeHtml(phone)} • ${escapeHtml(email)}</div></div>` : ''}
@@ -346,7 +339,6 @@ function openExecutivePdfPrint(opts: {
     .sec-title:first-child { margin-top: 0; }
     .sec-dot { width: 22px; height: 22px; border-radius: 9999px; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; }
     .overview-box { margin-top: 16px; border-radius: 10px; padding: 12px 14px; font-size: 11px; line-height: 1.5; }
-    .footer { border-top: 1px solid #e2e8f0; background: #f8fafc; padding: 16px 26px; display: grid; grid-template-columns: 140px repeat(4, 1fr); gap: 14px; align-items: start; }
     @media print { body { background: #fff; padding: 0; } .page { box-shadow: none; border-radius: 0; } }
   </style>
 </head>
@@ -355,10 +347,6 @@ function openExecutivePdfPrint(opts: {
     ${bannerHtml}
     <div class="body">
       ${isInverted ? `${mainExpHtml}${sidebarHtml}` : `${sidebarHtml}${mainExpHtml}`}
-    </div>
-    <div class="footer">
-      <div class="sec-title" style="margin:0;color:${tpl.primary};"><span class="sec-dot" style="background:${tpl.primary};">💻</span> TOOLS &amp; STACK</div>
-      ${footerHtml}
     </div>
   </div>
   <script>setTimeout(() => { window.print(); }, 350);</script>
@@ -1370,15 +1358,6 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
                                 {expEl}
                               </>
                             )}
-                          </div>
-
-                          <div className="border-t border-slate-200 bg-slate-50 px-5 py-3.5 grid grid-cols-2 sm:grid-cols-4 gap-3">
-                            {(activeExec.toolsFooter || []).map((f, idx) => (
-                              <div key={idx} className="text-[11px]">
-                                <p className="font-black" style={{ color: tpl.primary }}>{f.category}</p>
-                                <p className="text-slate-600 text-[10.5px] leading-snug mt-0.5">{f.items}</p>
-                              </div>
-                            ))}
                           </div>
                         </div>
                       );

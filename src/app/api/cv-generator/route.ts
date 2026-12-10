@@ -791,7 +791,7 @@ function buildFallbackDocuments(
     education,
     companies,
     experience,
-    toolsFooter: domain.tools,
+    toolsFooter: [],
   };
 
   const cvMarkdown = [
@@ -1019,12 +1019,7 @@ function buildGeneralistResumeBundle(profile: CandidateProfile): {
     education,
     companies,
     experience,
-    toolsFooter: [
-      { category: 'Productivity & Docs', items: 'Microsoft 365, Google Workspace, Notion, Confluence' },
-      { category: 'Projects & Agile', items: 'Asana, Trello, Jira, Monday.com, Slack, Teams' },
-      { category: 'Data & CRM', items: 'Excel, Power BI, HubSpot, Salesforce, SQL Basics' },
-      { category: 'AI & Automation', items: 'Zapier, AI Workflow Tools, SOP Design, QA Systems' },
-    ],
+    toolsFooter: [],
   };
 
   const generalResumeMarkdown = [
