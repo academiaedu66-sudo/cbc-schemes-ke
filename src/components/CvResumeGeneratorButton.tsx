@@ -133,6 +133,10 @@ interface FullBundle {
   templateId?: ResumeTemplateId;
   templateName?: string;
   executiveProfile?: ExecutiveResumeProfile;
+  generalProfile?: ExecutiveResumeProfile;
+  generalResumeMarkdown?: string;
+  generalTemplateId?: ResumeTemplateId;
+  generalTemplateName?: string;
 }
 
 function escapeHtml(raw: string): string {
@@ -428,8 +432,9 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
   const [checkoutRequestId, setCheckoutRequestId] = useState('');
   const [statusMsg, setStatusMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
-  const [activeDoc, setActiveDoc] = useState<'EXECUTIVE' | 'CV' | 'RESUME' | 'PITCH'>('EXECUTIVE');
+  const [activeDoc, setActiveDoc] = useState<'EXECUTIVE' | 'GENERAL' | 'CV' | 'RESUME' | 'PITCH'>('EXECUTIVE');
   const [selectedTemplate, setSelectedTemplate] = useState<ResumeTemplateId>('navy-executive');
+  const [generalTemplate, setGeneralTemplate] = useState<ResumeTemplateId>('emerald-sidebar');
   const [copiedDoc, setCopiedDoc] = useState('');
   const [nowMs, setNowMs] = useState<number>(0);
 
@@ -517,6 +522,12 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
       if (!res.ok) {
         setErrorMsg(data.error || 'Payment not confirmed yet. Please enter your M-Pesa PIN and retry.');
         return;
+      }
+      if (data?.templateId && TEMPLATE_META[data.templateId as ResumeTemplateId]) {
+        setSelectedTemplate(data.templateId as ResumeTemplateId);
+      }
+      if (data?.generalTemplateId && TEMPLATE_META[data.generalTemplateId as ResumeTemplateId]) {
+        setGeneralTemplate(data.generalTemplateId as ResumeTemplateId);
       }
       setBundle(data);
       setActiveDoc(data?.executiveProfile ? 'EXECUTIVE' : 'CV');
@@ -613,6 +624,9 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
         try {
           window.localStorage.setItem('cbc_last_cv_template', String(data.templateId));
         } catch { }
+      }
+      if (data?.generalTemplateId && TEMPLATE_META[data.generalTemplateId as ResumeTemplateId]) {
+        setGeneralTemplate(data.generalTemplateId as ResumeTemplateId);
       }
       if (data?.unlocked && data?.cvMarkdown && data?.resumeMarkdown) {
         setBundle(data);
@@ -1032,10 +1046,11 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
                     <div className="flex flex-wrap gap-1.5">
                       {(
                         [
-                          { id: 'EXECUTIVE', label: '1. Executive Navy Resume' },
-                          { id: 'CV', label: '2. Full ATS CV' },
-                          { id: 'RESUME', label: '3. 1-Page Text Resume' },
-                          { id: 'PITCH', label: '4. Cover Pitch' },
+                          { id: 'EXECUTIVE', label: '1. Job-Tailored Resume' },
+                          { id: 'GENERAL', label: '2. General Resume (Apply Anywhere)' },
+                          { id: 'CV', label: '3. Full ATS CV' },
+                          { id: 'RESUME', label: '4. 1-Page Text' },
+                          { id: 'PITCH', label: '5. Cover Pitch' },
                         ] as const
                       ).map((tab) => (
                         <button
@@ -1044,8 +1059,12 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
                           onClick={() => setActiveDoc(tab.id)}
                           className={`px-3 py-1.5 rounded-xl text-xs font-black transition cursor-pointer ${
                             activeDoc === tab.id
-                              ? 'bg-[#0b2c54] text-white'
-                              : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                              ? tab.id === 'GENERAL'
+                                ? 'bg-emerald-700 text-white'
+                                : 'bg-[#0b2c54] text-white'
+                              : tab.id === 'GENERAL'
+                                ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100'
+                                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                           }`}
                         >
                           {tab.label}
@@ -1056,13 +1075,19 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
                       <button
                         type="button"
                         onClick={() => {
-                          const idx = TEMPLATE_ORDER.indexOf(selectedTemplate);
-                          const next = TEMPLATE_ORDER[(idx + 1) % TEMPLATE_ORDER.length];
-                          setSelectedTemplate(next);
+                          if (activeDoc === 'GENERAL') {
+                            const idx = TEMPLATE_ORDER.indexOf(generalTemplate);
+                            const next = TEMPLATE_ORDER[(idx + 1) % TEMPLATE_ORDER.length];
+                            setGeneralTemplate(next);
+                          } else {
+                            const idx = TEMPLATE_ORDER.indexOf(selectedTemplate);
+                            const next = TEMPLATE_ORDER[(idx + 1) % TEMPLATE_ORDER.length];
+                            setSelectedTemplate(next);
+                          }
                         }}
                         className="text-xs font-black px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 cursor-pointer"
                       >
-                        🎨 Format: {TEMPLATE_META[selectedTemplate].name} (Switch)
+                        🎨 Format: {TEMPLATE_META[activeDoc === 'GENERAL' ? generalTemplate : selectedTemplate].name} (Switch)
                       </button>
                       <button
                         type="button"
@@ -1074,9 +1099,22 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
                     </div>
                   </div>
 
-                  {activeDoc === 'EXECUTIVE' && bundle.executiveProfile ? (
+                  {activeDoc === 'GENERAL' && (
+                    <div className="bg-emerald-50 border border-emerald-200 rounded-xl px-3.5 py-2.5 text-xs text-emerald-900 flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <span className="font-black">🌐 Universal Generalist Resume (Apply Anywhere):</span>{' '}
+                        Smart cross-industry resume engineered to pass ATS and apply on any job website (LinkedIn, Indeed, Upwork, Remote boards, or company career portals) using a distinct visual layout.
+                      </div>
+                    </div>
+                  )}
+
+                  {((activeDoc === 'EXECUTIVE' && bundle.executiveProfile) ||
+                    (activeDoc === 'GENERAL' && bundle.generalProfile)) ? (
                     (() => {
-                      const tpl = TEMPLATE_META[selectedTemplate] || TEMPLATE_META['navy-executive'];
+                      const activeExec =
+                        activeDoc === 'GENERAL' ? bundle.generalProfile! : bundle.executiveProfile!;
+                      const activeTplId = activeDoc === 'GENERAL' ? generalTemplate : selectedTemplate;
+                      const tpl = TEMPLATE_META[activeTplId] || TEMPLATE_META['navy-executive'];
                       const isFullSidebar = tpl.layout === 'full-sidebar';
                       const isSingleCol = tpl.layout === 'single-column';
                       const isInverted = tpl.layout === 'inverted-right';
@@ -1100,7 +1138,7 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
                                 </div>
                               )}
                               <h4 className="text-lg font-black mt-2">{fullName}</h4>
-                              <p className="text-xs text-emerald-200">{bundle.executiveProfile.headline}</p>
+                              <p className="text-xs text-emerald-200">{activeExec.headline}</p>
                               <p className="text-[11px] text-emerald-100 mt-1">{location}</p>
                               <p className="text-[10.5px] text-emerald-200">{formattedDisplayPhone || phone} • {email}</p>
                             </div>
@@ -1113,7 +1151,7 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
                             >
                               <User className="w-3.5 h-3.5" /> About
                             </h5>
-                            {(bundle.executiveProfile.aboutParagraphs || []).map((p, idx) => (
+                            {(activeExec.aboutParagraphs || []).map((p, idx) => (
                               <p key={idx} className={`text-[11.5px] leading-relaxed ${isFullSidebar ? 'text-emerald-50' : 'text-slate-700'}`}>
                                 {p}
                               </p>
@@ -1128,7 +1166,7 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
                               <Sparkles className="w-3.5 h-3.5" /> Top Skills &amp; Expertise
                             </h5>
                             <ul className="space-y-1">
-                              {(bundle.executiveProfile.topSkills || []).map((skill, idx) => (
+                              {(activeExec.topSkills || []).map((skill, idx) => (
                                 <li key={idx} className={`flex items-start gap-2 text-[11.5px] ${isFullSidebar ? 'text-emerald-50' : 'text-slate-800'}`}>
                                   <span
                                     className="w-4 h-4 rounded-full text-[9px] font-black inline-flex items-center justify-center shrink-0 mt-0.5"
@@ -1149,7 +1187,7 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
                             >
                               <GraduationCap className="w-3.5 h-3.5" /> Education
                             </h5>
-                            {(bundle.executiveProfile.education || []).map((ed, idx) => (
+                            {(activeExec.education || []).map((ed, idx) => (
                               <div key={idx} className="flex items-start gap-2.5">
                                 <div
                                   className="min-w-[38px] h-9 rounded-lg font-black text-[10px] flex items-center justify-center px-1"
@@ -1166,7 +1204,7 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
                             ))}
                           </div>
 
-                          {bundle.executiveProfile.companies && bundle.executiveProfile.companies.length > 0 && (
+                          {activeExec.companies && activeExec.companies.length > 0 && (
                             <div className="space-y-2">
                               <h5
                                 className="text-xs font-black uppercase tracking-wider flex items-center gap-1.5"
@@ -1174,7 +1212,7 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
                               >
                                 <Briefcase className="w-3.5 h-3.5" /> Companies
                               </h5>
-                              {bundle.executiveProfile.companies.map((co, idx) => (
+                              {activeExec.companies.map((co, idx) => (
                                 <div key={idx} className="flex items-center gap-2.5">
                                   <div
                                     className="min-w-[36px] h-8 rounded-lg border font-black text-[10px] flex items-center justify-center px-1"
@@ -1206,7 +1244,7 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
                               <Star className="w-3.5 h-3.5" /> Profile Overview
                             </h5>
                             <p className={`text-[11px] leading-relaxed ${isFullSidebar ? 'text-emerald-50' : 'text-slate-700'}`}>
-                              {bundle.executiveProfile.profileOverview}
+                              {activeExec.profileOverview}
                             </p>
                           </div>
                         </div>
@@ -1219,10 +1257,10 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
                             style={{ color: tpl.primary }}
                           >
                             <Briefcase className="w-3.5 h-3.5" /> Professional Experience (
-                            {(bundle.executiveProfile.experience || []).length})
+                            {(activeExec.experience || []).length})
                           </h5>
                           <div className="divide-y divide-slate-200">
-                            {(bundle.executiveProfile.experience || []).map((ex, idx) => (
+                            {(activeExec.experience || []).map((ex, idx) => (
                               <div key={idx} className="py-3 grid grid-cols-1 sm:grid-cols-12 gap-2.5">
                                 <div className="sm:col-span-3 text-[11px]">
                                   <p className="font-bold" style={{ color: tpl.primary }}>{ex.period}</p>
@@ -1286,10 +1324,10 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
                                     <ShieldCheck className="w-5 h-5 shrink-0" style={{ color: tpl.accentText }} />
                                   </h4>
                                   <p className="text-xs sm:text-sm font-semibold opacity-90">
-                                    {bundle.executiveProfile.headline}
+                                    {activeExec.headline}
                                   </p>
                                   <p className="text-[11px] mt-1" style={{ color: tpl.accentText }}>
-                                    {bundle.executiveProfile.currentOrg} • {location}
+                                    {activeExec.currentOrg} • {location}
                                   </p>
                                   <p className="text-[11px] opacity-85">
                                     {formattedDisplayPhone || phone} • {email}
@@ -1306,14 +1344,14 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
                                     className="w-10 h-10 rounded-lg bg-white font-black text-xs flex items-center justify-center shrink-0"
                                     style={{ color: tpl.primary }}
                                   >
-                                    {getInitials(bundle.executiveProfile.currentOrg || 'CO')}
+                                    {getInitials(activeExec.currentOrg || 'CO')}
                                   </div>
                                   <div className="text-xs">
                                     <p className="font-black text-white leading-tight">
-                                      {bundle.executiveProfile.currentRoleTitle}
+                                      {activeExec.currentRoleTitle}
                                     </p>
-                                    <p className="text-[11px] opacity-90">{bundle.executiveProfile.currentOrg}</p>
-                                    <p className="text-[10px]" style={{ color: tpl.accentText }}>{bundle.executiveProfile.currentPeriod}</p>
+                                    <p className="text-[11px] opacity-90">{activeExec.currentOrg}</p>
+                                    <p className="text-[10px]" style={{ color: tpl.accentText }}>{activeExec.currentPeriod}</p>
                                   </div>
                                 </div>
                               </div>
@@ -1335,7 +1373,7 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
                           </div>
 
                           <div className="border-t border-slate-200 bg-slate-50 px-5 py-3.5 grid grid-cols-2 sm:grid-cols-4 gap-3">
-                            {(bundle.executiveProfile.toolsFooter || []).map((f, idx) => (
+                            {(activeExec.toolsFooter || []).map((f, idx) => (
                               <div key={idx} className="text-[11px]">
                                 <p className="font-black" style={{ color: tpl.primary }}>{f.category}</p>
                                 <p className="text-slate-600 text-[10.5px] leading-snug mt-0.5">{f.items}</p>
@@ -1376,31 +1414,59 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
                           phone: formattedDisplayPhone || phone,
                           location,
                           photoDataUrl,
-                          templateId: selectedTemplate,
-                          exec: activeDoc === 'EXECUTIVE' ? bundle.executiveProfile : undefined,
-                          fallbackTitle: activeDoc === 'RESUME' ? 'Resume' : 'Curriculum Vitae',
+                          templateId: activeDoc === 'GENERAL' ? generalTemplate : selectedTemplate,
+                          exec:
+                            activeDoc === 'GENERAL'
+                              ? bundle.generalProfile
+                              : activeDoc === 'EXECUTIVE'
+                                ? bundle.executiveProfile
+                                : undefined,
+                          fallbackTitle:
+                            activeDoc === 'GENERAL'
+                              ? 'Universal Generalist Resume'
+                              : activeDoc === 'RESUME'
+                                ? 'Resume'
+                                : 'Curriculum Vitae',
                           fallbackMarkdown:
-                            activeDoc === 'RESUME'
-                              ? bundle.resumeMarkdown
-                              : activeDoc === 'PITCH'
-                                ? bundle.coverPitch
-                                : bundle.cvMarkdown,
+                            activeDoc === 'GENERAL'
+                              ? bundle.generalResumeMarkdown || bundle.resumeMarkdown
+                              : activeDoc === 'RESUME'
+                                ? bundle.resumeMarkdown
+                                : activeDoc === 'PITCH'
+                                  ? bundle.coverPitch
+                                  : bundle.cvMarkdown,
                         })
                       }
                       className="inline-flex items-center gap-1.5 bg-gradient-to-r from-[#0b2c54] to-emerald-600 hover:from-[#08203f] hover:to-emerald-700 text-white text-xs font-black px-4 py-2.5 rounded-xl cursor-pointer shadow"
                     >
                       <Printer className="w-3.5 h-3.5" />
-                      <span>Save / Print Coloured Executive PDF</span>
+                      <span>
+                        {activeDoc === 'GENERAL'
+                          ? 'Save / Print Generalist PDF (Apply Anywhere)'
+                          : 'Save / Print Coloured Executive PDF'}
+                      </span>
                     </button>
+                    {activeDoc !== 'GENERAL' && bundle.generalProfile && (
+                      <button
+                        type="button"
+                        onClick={() => setActiveDoc('GENERAL')}
+                        className="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black px-4 py-2.5 rounded-xl cursor-pointer shadow"
+                      >
+                        <Sparkles className="w-3.5 h-3.5" />
+                        <span>Next: General Resume (Apply Anywhere) →</span>
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => {
                         const txt =
-                          activeDoc === 'RESUME'
-                            ? bundle.resumeMarkdown
-                            : activeDoc === 'PITCH'
-                              ? bundle.coverPitch
-                              : bundle.cvMarkdown;
+                          activeDoc === 'GENERAL'
+                            ? bundle.generalResumeMarkdown || bundle.resumeMarkdown
+                            : activeDoc === 'RESUME'
+                              ? bundle.resumeMarkdown
+                              : activeDoc === 'PITCH'
+                                ? bundle.coverPitch
+                                : bundle.cvMarkdown;
                         navigator.clipboard.writeText(txt);
                         setCopiedDoc(activeDoc);
                         setTimeout(() => setCopiedDoc(''), 2000);
@@ -1414,11 +1480,13 @@ export default function CvResumeGeneratorButton({ compact = false }: { compact?:
                       type="button"
                       onClick={() => {
                         const txt =
-                          activeDoc === 'RESUME'
-                            ? bundle.resumeMarkdown
-                            : activeDoc === 'PITCH'
-                              ? bundle.coverPitch
-                              : bundle.cvMarkdown;
+                          activeDoc === 'GENERAL'
+                            ? bundle.generalResumeMarkdown || bundle.resumeMarkdown
+                            : activeDoc === 'RESUME'
+                              ? bundle.resumeMarkdown
+                              : activeDoc === 'PITCH'
+                                ? bundle.coverPitch
+                                : bundle.cvMarkdown;
                         const blob = new Blob([txt], { type: 'text/markdown;charset=utf-8' });
                         const url = URL.createObjectURL(blob);
                         const a = document.createElement('a');

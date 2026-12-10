@@ -190,8 +190,6 @@ function htmlToReadableText(html: string): string {
     .replace(/[ \t]+/g, ' ')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
-  return `${title ? `Page Title: ${title}\n\n` : ''}${stripped}`.slice(0, 8000);
-
   return [
     title ? `Page Title: ${title}` : '',
     ldParts.length > 0 ? `Structured JobPosting:\n${ldParts.join('\n')}` : '',
@@ -849,6 +847,212 @@ function buildFallbackDocuments(
   };
 }
 
+function buildGeneralistResumeBundle(profile: CandidateProfile): {
+  generalProfile: ExecutiveResumeProfile;
+  generalResumeMarkdown: string;
+} {
+  const cleanLocation = profile.location?.trim() || 'Remote';
+  const eduCountry = detectCountryEducation(cleanLocation);
+  const customSkills = (profile.skills || '')
+    .split(/[,\n]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  const universalSkillPool = [
+    'Project Management & Execution',
+    'Operations & Process Optimization',
+    'Data Analysis & KPI Reporting',
+    'Client Success & Stakeholder Relations',
+    'Strategic Planning & Problem Solving',
+    'Cross-Functional Team Leadership',
+    'CRM, Workflow Automation & SOPs',
+    'Market Research & Competitive Analysis',
+    'Digital Collaboration & Remote Delivery',
+    'Executive Communication & Presentations',
+    'Quality Assurance & Compliance',
+    'Budget Coordination & Vendor Management',
+    'Customer Experience & Retention',
+    'AI Productivity & Digital Tools',
+  ];
+
+  const skillsList = Array.from(new Set([...customSkills, ...shuffleArray(universalSkillPool)])).slice(0, 12);
+
+  const headline = pickOne([
+    'Strategic Operations, Project & Digital Growth Generalist',
+    'Cross-Functional Operations, Client Success & Business Specialist',
+    'Multi-Disciplinary Project, Operations & Strategy Lead',
+    'Versatile Business Operations, Research & Stakeholder Manager',
+  ]);
+
+  const orgs = shuffleArray(
+    buildLocationCompanies(
+      cleanLocation,
+      [
+        'Cross-Industry Operations & Strategy',
+        'Digital Services & Client Growth',
+        'Research, Analytics & Program Delivery',
+        'Business Support & Stakeholder Operations',
+      ],
+      ''
+    )
+  );
+
+  const currentOrgName = profile.currentOrg?.trim() || orgs[0].name;
+  const pct1 = pickOne(['26%', '31%', '35%', '39%']);
+  const pct2 = pickOne(['98.2%', '98.8%', '99.2%', '99.5%']);
+  const teamSize = pickOne(['5', '7', '9', '11']);
+  const dates = pickOne([
+    { p0: 'Mar 2024 – Present', d0: '2 yrs', p1: 'May 2021 – Feb 2024', d1: '2 yrs 10 mos', p2: 'Feb 2019 – Apr 2021', d2: '2 yrs 3 mos', p3: 'Jul 2017 – Jan 2019', d3: '1 yr 7 mos' },
+    { p0: 'Jan 2024 – Present', d0: '2 yrs', p1: 'Jun 2021 – Dec 2023', d1: '2 yrs 7 mos', p2: 'Sep 2018 – May 2021', d2: '2 yrs 9 mos', p3: 'Mar 2017 – Aug 2018', d3: '1 yr 6 mos' },
+    { p0: 'Aug 2023 – Present', d0: '2 yrs 5 mos', p1: 'Feb 2021 – Jul 2023', d1: '2 yrs 6 mos', p2: 'Apr 2019 – Jan 2021', d2: '1 yr 10 mos', p3: 'Jun 2017 – Mar 2019', d3: '1 yr 10 mos' },
+  ]);
+
+  const roleTitles = pickOne([
+    [
+      'Operations & Project Delivery Lead',
+      'Business Operations & Client Success Specialist',
+      'Digital Research, Data & Program Coordinator',
+      'Administrative & Customer Operations Associate',
+    ],
+    [
+      'Cross-Functional Operations & Strategy Manager',
+      'Project Delivery & Stakeholder Specialist',
+      'Business Analyst & Digital Operations Coordinator',
+      'Client Support & Documentation Associate',
+    ],
+  ]);
+
+  const experience = [
+    {
+      period: dates.p0,
+      duration: dates.d0,
+      title: roleTitles[0],
+      company: currentOrgName,
+      employmentType: 'Full-time',
+      location: cleanLocation,
+      bullets: [
+        `Led end-to-end cross-functional projects across operations, client delivery, and digital workflows, improving turnaround efficiency by ${pct1}.`,
+        `Standardized SOPs, automated recurring reporting, and aligned a ${teamSize}-person hybrid team around clear weekly KPIs.`,
+        `Served as the go-to problem solver for leadership, translating ambiguous business goals into actionable roadmaps.`,
+      ],
+      skillsTag: `${skillsList[0]}, ${skillsList[1]} and +5 skills`,
+    },
+    {
+      period: dates.p1,
+      duration: dates.d1,
+      title: roleTitles[1],
+      company: orgs[1].name,
+      employmentType: 'Full-time',
+      location: cleanLocation,
+      bullets: [
+        `Managed key client onboarding, account health, and stakeholder communications across multiple service lines.`,
+        `Built executive spreadsheets and CRM dashboards that uncovered bottlenecks and lifted customer retention.`,
+      ],
+      skillsTag: `${skillsList[2]}, ${skillsList[3]} and +4 skills`,
+    },
+    {
+      period: dates.p2,
+      duration: dates.d2,
+      title: roleTitles[2],
+      company: orgs[2].name,
+      employmentType: 'Full-time',
+      location: cleanLocation,
+      bullets: [
+        `Conducted market research, competitive benchmarking, and operational audits at ${pct2} data accuracy.`,
+        `Coordinated external vendors, remote contributors, and project timelines to ensure on-budget delivery.`,
+      ],
+      skillsTag: `${skillsList[4]}, ${skillsList[5]} and +4 skills`,
+    },
+    {
+      period: dates.p3,
+      duration: dates.d3,
+      title: roleTitles[3],
+      company: orgs[3].name,
+      employmentType: 'Full-time',
+      location: cleanLocation,
+      bullets: [
+        `Supported daily administrative operations, executive scheduling, quality assurance, and frontline client inquiries.`,
+        `Recognized for rapid adaptability across tools, clear written documentation, and dependable execution.`,
+      ],
+      skillsTag: `${skillsList[6]}, ${skillsList[7]} and +3 skills`,
+    },
+  ];
+
+  const education = [
+    {
+      institution: profile.education?.trim() || eduCountry.uni,
+      degree: 'Bachelor of Business, Management & Applied Studies',
+      detail: 'Relevant Focus: Strategy, Analytics, Communication & Operations',
+      badge: (profile.education?.trim() || eduCountry.uniBadge)
+        .split(/\s+/)
+        .map((w) => w[0])
+        .join('')
+        .slice(0, 3)
+        .toUpperCase(),
+    },
+    {
+      institution: eduCountry.highSchool,
+      degree: eduCountry.hsDegree,
+      detail: 'Academic Merit & Student Leadership',
+      badge: eduCountry.hsBadge,
+    },
+  ];
+
+  const companies = [
+    { name: currentOrgName, subtitle: orgs[0].sub, badge: currentOrgName.slice(0, 3).toUpperCase() },
+    { name: orgs[1].name, subtitle: orgs[1].sub, badge: orgs[1].badge },
+    { name: orgs[2].name, subtitle: orgs[2].sub, badge: orgs[2].badge },
+  ];
+
+  const generalProfile: ExecutiveResumeProfile = {
+    headline,
+    currentRoleTitle: experience[0].title,
+    currentOrg: currentOrgName,
+    currentPeriod: experience[0].period,
+    aboutParagraphs: [
+      profile.bio?.trim() ||
+        `Adaptable, high-ownership generalist with broad experience spanning operations, project delivery, data reporting, and client success.`,
+      `Equally comfortable stepping into fast-moving startups, remote global teams, or established enterprises to organize workflows, solve complex problems, and deliver measurable results from day one.`,
+    ],
+    profileOverview: `Universal ATS-ready generalist profile combining ${skillsList[0]}, ${skillsList[1]}, and ${skillsList[2]} — engineered to apply across LinkedIn, Indeed, Upwork, corporate portals, and remote job boards worldwide.`,
+    topSkills: skillsList,
+    education,
+    companies,
+    experience,
+    toolsFooter: [
+      { category: 'Productivity & Docs', items: 'Microsoft 365, Google Workspace, Notion, Confluence' },
+      { category: 'Projects & Agile', items: 'Asana, Trello, Jira, Monday.com, Slack, Teams' },
+      { category: 'Data & CRM', items: 'Excel, Power BI, HubSpot, Salesforce, SQL Basics' },
+      { category: 'AI & Automation', items: 'Zapier, AI Workflow Tools, SOP Design, QA Systems' },
+    ],
+  };
+
+  const generalResumeMarkdown = [
+    `# ${profile.fullName.toUpperCase()}`,
+    `**${headline}** | ${cleanLocation} | ${profile.phone} | ${profile.email}`,
+    '',
+    '## UNIVERSAL GENERALIST SUMMARY (APPLY ANYWHERE)',
+    ...generalProfile.aboutParagraphs,
+    '',
+    '## CORE TRANSFERABLE SKILLS',
+    ...skillsList.map((s) => `- ${s}`),
+    '',
+    '## PROFESSIONAL EXPERIENCE',
+    ...experience.flatMap((ex) => [
+      `### ${ex.title} — ${ex.company} (${ex.period})`,
+      `${ex.employmentType} • ${ex.location}`,
+      ...ex.bullets.map((b) => `- ${b}`),
+      '',
+    ]),
+    '## EDUCATION',
+    ...education.map((ed) => `- **${ed.institution}** — ${ed.degree} (${ed.detail})`),
+    '',
+    '_Universal Generalist Resume: Ready for any job portal (LinkedIn, Indeed, Glassdoor, Upwork, Remote boards, or direct company applications). Replace any placeholder employer/institution names with your own verified details before submitting._',
+  ].join('\n');
+
+  return { generalProfile, generalResumeMarkdown };
+}
+
 async function generateWithGemini(
   profile: CandidateProfile,
   jobContext: { companyName: string; roleTitle: string; requirementsText: string; jobUrl: string }
@@ -1083,17 +1287,18 @@ export async function POST(req: Request) {
     const pastedJobDesc = String(body?.jobDescription || '').trim();
     const companyName = String(body?.companyName || '').trim();
     const roleTitle = String(body?.roleTitle || '').trim();
+    const mode = String(body?.mode || 'tailored').trim().toLowerCase();
 
     let fetchedText = '';
     let fetchNote = '';
-    if (jobUrl) {
+    if (jobUrl && mode !== 'generalist') {
       const fetched = await fetchJobRequirements(jobUrl);
       fetchedText = fetched.text;
       fetchNote = fetched.note || '';
     }
 
     const combinedRequirements = [fetchedText, pastedJobDesc].filter(Boolean).join('\n\n');
-    if (combinedRequirements.length < 40 && !companyName && !roleTitle) {
+    if (mode !== 'generalist' && combinedRequirements.length < 40 && !companyName && !roleTitle) {
       return NextResponse.json(
         {
           error:
@@ -1106,6 +1311,34 @@ export async function POST(req: Request) {
 
     const avoidTemplateId = String(body?.lastTemplateId || '').trim();
     const chosenTemplate = pickNextDistinctTemplate(avoidTemplateId);
+    const generalTemplate = pickNextDistinctTemplate(chosenTemplate.id);
+    const generalistBundle = buildGeneralistResumeBundle(profile);
+
+    if (mode === 'generalist') {
+      const generalPayload = {
+        provider: 'generalist-engine',
+        jobTitle: generalistBundle.generalProfile.headline,
+        companyName: 'Any Employer / Universal Application',
+        keyRequirementsMatched: generalistBundle.generalProfile.topSkills.slice(0, 6),
+        cvMarkdown: generalistBundle.generalResumeMarkdown,
+        resumeMarkdown: generalistBundle.generalResumeMarkdown,
+        coverPitch: `Dear Hiring Team,\n\nI am excited to express my interest in joining your organization. As a versatile ${generalistBundle.generalProfile.headline} with proven strengths in ${generalistBundle.generalProfile.topSkills.slice(0, 3).join(', ')}, I adapt quickly across tools, teams, and priorities to deliver measurable results.\n\nBest regards,\n${profile.fullName}\n${profile.phone} | ${profile.email}`,
+        executiveProfile: generalistBundle.generalProfile,
+        generalProfile: generalistBundle.generalProfile,
+        generalResumeMarkdown: generalistBundle.generalResumeMarkdown,
+        generalTemplateId: generalTemplate.id,
+        generalTemplateName: generalTemplate.name,
+      };
+      return NextResponse.json({
+        ok: true,
+        freePromo,
+        unlocked: freePromo || admin,
+        templateId: chosenTemplate.id,
+        templateName: chosenTemplate.name,
+        fetchNote: '',
+        ...generalPayload,
+      });
+    }
 
     const generated = await generateWithGemini(profile, {
       companyName,
@@ -1114,6 +1347,14 @@ export async function POST(req: Request) {
         combinedRequirements || `Company: ${companyName}. Role: ${roleTitle}. Payout/Focus: ${pastedJobDesc}`,
       jobUrl,
     });
+
+    const enrichedGenerated = {
+      ...generated,
+      generalProfile: generalistBundle.generalProfile,
+      generalResumeMarkdown: generalistBundle.generalResumeMarkdown,
+      generalTemplateId: generalTemplate.id,
+      generalTemplateName: generalTemplate.name,
+    };
 
     if (isPreviewOnly) {
       if (freePromo) {
@@ -1124,7 +1365,7 @@ export async function POST(req: Request) {
           templateId: chosenTemplate.id,
           templateName: chosenTemplate.name,
           fetchNote,
-          ...generated,
+          ...enrichedGenerated,
         });
       }
       const previewId = crypto.randomBytes(10).toString('hex');
@@ -1132,7 +1373,7 @@ export async function POST(req: Request) {
         templateId: chosenTemplate.id,
         templateName: chosenTemplate.name,
         fetchNote,
-        ...generated,
+        ...enrichedGenerated,
       };
       await supabaseAdmin.storage
         .from(BUCKET)
@@ -1146,6 +1387,8 @@ export async function POST(req: Request) {
         previewId,
         templateId: chosenTemplate.id,
         templateName: chosenTemplate.name,
+        generalTemplateId: generalTemplate.id,
+        generalTemplateName: generalTemplate.name,
         provider: generated.provider,
         jobTitle: generated.jobTitle,
         companyName: generated.companyName,
@@ -1161,7 +1404,7 @@ export async function POST(req: Request) {
       templateId: chosenTemplate.id,
       templateName: chosenTemplate.name,
       fetchNote,
-      ...generated,
+      ...enrichedGenerated,
     });
   } catch (err: unknown) {
     return NextResponse.json(
