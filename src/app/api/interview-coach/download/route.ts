@@ -129,7 +129,12 @@ const POPUP_HTML = `<!doctype html>
   <textarea id="question" rows="3" placeholder="Click Start Listening to transcribe spoken questions live, or type a question here..."></textarea>
   <div class="row" style="margin-top:8px;">
     <button id="micBtn" class="btn-mic">🎙️ Start Listening</button>
-    <button id="askBtn" class="btn-ask">⚡ Answer Now</button>
+    <button id="askBtn" class="btn-ask">✨ What should I say?</button>
+  </div>
+  <div class="row" style="margin-top:6px;">
+    <button id="shortBtn" style="background:#334155;color:#fff;flex:1;font-size:11px;padding:6px;">⚡ Shorter</button>
+    <button id="followBtn" style="background:#334155;color:#fff;flex:1;font-size:11px;padding:6px;">💡 Follow-Ups</button>
+    <button id="recapBtn" style="background:#334155;color:#fff;flex:1;font-size:11px;padding:6px;">📝 Recap</button>
   </div>
   <div id="status" class="status"></div>
   <div id="result" class="card" style="display:none;">
@@ -156,17 +161,22 @@ const directEl = document.getElementById('directAnswer');
 const pointsEl = document.getElementById('keyPoints');
 const followEl = document.getElementById('followUp');
 
+const shortBtn = document.getElementById('shortBtn');
+const followBtn = document.getElementById('followBtn');
+const recapBtn = document.getElementById('recapBtn');
+
 let recognition = null;
 let listening = false;
 let pauseTimer = null;
+let transcriptLog = [];
 
-async function fetchAnswer() {
+async function fetchAnswer(intent = 'answer') {
   const question = qEl.value.trim();
-  if (!question) {
+  if (intent !== 'recap' && intent !== 'follow_up' && !question) {
     statusEl.textContent = 'Speak or type a question first.';
     return;
   }
-  statusEl.textContent = 'Generating crisp interview answer...';
+  statusEl.textContent = 'Crafting real-time copilot response...';
   askBtn.disabled = true;
   try {
     const res = await fetch(API_URL, {
@@ -174,6 +184,8 @@ async function fetchAnswer() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         question,
+        intent,
+        transcriptHistory: transcriptLog.slice(-12).join('\\n'),
         roleTitle: roleEl.value.trim(),
         companyName: companyEl.value.trim(),
       }),
@@ -184,7 +196,7 @@ async function fetchAnswer() {
     pointsEl.innerHTML = (data.keyPoints || []).map((p) => '<li>' + p + '</li>').join('');
     followEl.textContent = data.followUpTip || '';
     resultEl.style.display = 'block';
-    statusEl.textContent = 'Answer ready!';
+    statusEl.textContent = 'Copilot answer ready!';
   } catch (err) {
     statusEl.textContent = err.message || 'Could not reach interview coach API.';
   } finally {
@@ -192,7 +204,10 @@ async function fetchAnswer() {
   }
 }
 
-askBtn.addEventListener('click', fetchAnswer);
+askBtn.addEventListener('click', () => fetchAnswer('answer'));
+shortBtn.addEventListener('click', () => fetchAnswer('shorter'));
+followBtn.addEventListener('click', () => fetchAnswer('follow_up'));
+recapBtn.addEventListener('click', () => fetchAnswer('recap'));
 
 micBtn.addEventListener('click', () => {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;

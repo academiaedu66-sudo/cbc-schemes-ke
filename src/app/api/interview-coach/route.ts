@@ -32,12 +32,77 @@ function buildSmartFallbackAnswer(
   question: string,
   roleTitle: string,
   companyName: string,
-  resumeContext: string
+  resumeContext: string,
+  intent: string = 'answer',
+  transcriptHistory: string = ''
 ): CoachResponse {
   const q = question.toLowerCase();
   const role = roleTitle || 'this role';
   const company = companyName || 'your organization';
   const hasResume = resumeContext.trim().length > 20;
+
+  if (intent === 'recap') {
+    const snippet = transcriptHistory.trim().slice(-400);
+    return {
+      provider: 'smart-coach-fallback',
+      question: 'Live Session Recap',
+      directAnswer: snippet
+        ? `Session Recap for ${role} (${company}): Key discussion points covered so far include: "${snippet}". Stay focused on linking each upcoming question back to measurable outcomes and your readiness to contribute in the first 90 days.`
+        : `Session Recap for ${role} (${company}): Keep your answers structured around impact, clear examples, and how your background solves ${company}'s immediate priorities.`,
+      keyPoints: [
+        `Target alignment: ${role} at ${company}`,
+        'Emphasize measurable results & clear ownership',
+        'Ask 1–2 thoughtful questions at the end',
+      ],
+      star: {
+        situation: `Ongoing interview discussion for ${role}.`,
+        task: 'Keep messaging consistent, confident, and outcome-driven.',
+        action: 'Tie every answer to concrete metrics and team impact.',
+        result: 'Leaves a sharp, memorable executive impression.',
+      },
+      followUpTip: `Closing question: "What are the top priorities you'd want me to focus on in my first 30–90 days?"`,
+    };
+  }
+
+  if (intent === 'follow_up') {
+    return {
+      provider: 'smart-coach-fallback',
+      question: 'Smart Follow-Up Questions to Ask',
+      directAnswer: `Here are 3 high-impact follow-up questions you can ask ${company} right now:\n1. "What does exceptional performance look like in the first 90 days for this ${role}?"\n2. "What is the biggest bottleneck or opportunity the team is tackling this quarter?"\n3. "How does this role collaborate across other departments to drive results?"`,
+      keyPoints: [
+        'Ask about 90-day success metrics (shows ownership)',
+        'Ask about current team bottlenecks (shows problem-solving)',
+        'Ask about team culture & feedback cadence',
+      ],
+      star: {
+        situation: 'Great candidates interview the company back.',
+        task: 'Demonstrate strategic thinking and genuine interest.',
+        action: 'Ask specific, forward-looking questions tied to team goals.',
+        result: 'Positions you as a peer-level problem solver rather than a passive applicant.',
+      },
+      followUpTip: 'Pick 1–2 of the questions above and listen closely to weave their answer into your closing pitch.',
+    };
+  }
+
+  if (intent === 'shorter') {
+    return {
+      provider: 'smart-coach-fallback',
+      question,
+      directAnswer: `In short: I combine hands-on experience in ${role} with structured execution and measurable results. I focus on clarifying goals early, removing bottlenecks, and delivering reliable outcomes—which is exactly what I'd bring to ${company}.`,
+      keyPoints: [
+        'Keep it under 20 seconds (2 punchy sentences)',
+        'State your core value + 1 concrete proof point',
+        'Pause confidently after finishing',
+      ],
+      star: {
+        situation: 'Fast-paced interview exchange.',
+        task: 'Deliver a crisp, memorable answer without rambling.',
+        action: 'Lead with the bottom line, then support with 1 fact.',
+        result: 'Keeps the interviewer engaged and invites follow-up.',
+      },
+      followUpTip: 'If they lean in, offer to share a specific project example.',
+    };
+  }
 
   if (/(tell me about yourself|introduce yourself|walk me through your|background)/i.test(q)) {
     return {
@@ -167,23 +232,51 @@ export async function POST(req: Request) {
     const roleTitle = String(body?.roleTitle || '').trim();
     const companyName = String(body?.companyName || '').trim();
     const resumeContext = String(body?.resumeContext || '').trim().slice(0, 3500);
+    const intent = String(body?.intent || 'answer').trim().toLowerCase();
+    const transcriptHistory = String(body?.transcriptHistory || '').trim().slice(0, 3500);
 
-    if (!question || question.length < 3) {
+    if (intent !== 'recap' && intent !== 'follow_up' && (!question || question.length < 3)) {
       return NextResponse.json(
         { error: 'Please speak or type an interview question first.' },
         { status: 400, headers: CORS_HEADERS }
       );
     }
 
-    const fallback = buildSmartFallbackAnswer(question, roleTitle, companyName, resumeContext);
+    const effectiveQuestion =
+      question || (intent === 'recap' ? 'Summarize our interview session so far' : 'Give me 3 smart follow-up questions to ask');
+
+    const fallback = buildSmartFallbackAnswer(
+      effectiveQuestion,
+      roleTitle,
+      companyName,
+      resumeContext,
+      intent,
+      transcriptHistory
+    );
     const apiKey = await resolveGeminiApiKey();
     if (!apiKey) {
       return NextResponse.json({ ok: true, ...fallback }, { headers: CORS_HEADERS });
     }
 
-    const prompt = `You are a sharp, supportive real-time interview coach.
-The candidate was just asked this interview question:
-"${question}"
+    const intentInstruction =
+      intent === 'recap'
+        ? 'Provide a crisp real-time recap of the interview conversation so far and highlight the strongest themes to reinforce.'
+        : intent === 'follow_up'
+          ? 'Generate 3 sharp, strategic follow-up questions the candidate can ask the interviewer right now based on the role and discussion.'
+          : intent === 'shorter'
+            ? 'Give an ultra-concise 2-sentence (15-20 second) punchy spoken answer — zero fluff.'
+            : intent === 'star'
+              ? 'Craft a tight, quantified STAR-method story (Situation, Task, Action, Result) the candidate can speak in 45 seconds.'
+              : 'Craft a natural, confident, spoken-ready 3–5 sentence answer the candidate can speak aloud in 45–60 seconds; first-person "I...", crisp, human, zero fluff.';
+
+    const prompt = `You are a sharp, ultra-fast real-time interview copilot.
+MODE: ${intent.toUpperCase()} — ${intentInstruction}
+
+LATEST QUESTION / PROMPT:
+"${effectiveQuestion}"
+
+RECENT TRANSCRIPT / CONTEXT:
+${transcriptHistory || 'N/A'}
 
 CANDIDATE CONTEXT:
 - Target Role: ${roleTitle || 'General / Cross-Functional Role'}
@@ -192,7 +285,7 @@ CANDIDATE CONTEXT:
 
 INSTRUCTIONS:
 - Return ONLY valid JSON with keys:
-  "directAnswer": (string, a natural, confident, spoken-ready 3–5 sentence answer the candidate can speak aloud in 45–60 seconds; first-person "I...", crisp, human, zero fluff),
+  "directAnswer": (string),
   "keyPoints": (array of 3–4 short scannable cue bullets, max 12 words each),
   "star": { "situation": string, "task": string, "action": string, "result": string },
   "followUpTip": (string, 1 smart follow-up question or coaching tip).`;
