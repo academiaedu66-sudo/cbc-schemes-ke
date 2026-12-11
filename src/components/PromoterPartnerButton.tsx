@@ -60,14 +60,19 @@ export default function PromoterPartnerButton({ compact = false }: { compact?: b
   const [busyAdd, setBusyAdd] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [createdPromoter, setCreatedPromoter] = useState<PromoterRow | null>(null);
+  const [createdSentViaApi, setCreatedSentViaApi] = useState(false);
+  const [autoShareWa, setAutoShareWa] = useState(true);
+  const [sharedIds, setSharedIds] = useState<Record<string, boolean>>({});
   const [bulkResults, setBulkResults] = useState<{
     promoters: PromoterRow[];
+    waLinks: Record<string, string>;
     addedCount: number;
     existingCount: number;
     invalidCount: number;
     skippedOverLimit: number;
     totalPromoters: number;
     maxPromoters: number;
+    apiSentCount: number;
   } | null>(null);
   const [copiedCode, setCopiedCode] = useState('');
 
@@ -108,6 +113,10 @@ export default function PromoterPartnerButton({ compact = false }: { compact?: b
         return;
       }
       setCreatedPromoter(data.promoter);
+      setCreatedSentViaApi(Boolean(data.sentViaApi));
+      if (autoShareWa && !data.sentViaApi && data.waLink) {
+        window.open(String(data.waLink), '_blank', 'noopener,noreferrer');
+      }
       if (adminUnlocked && adminPwd) {
         void loadAdminData(adminPwd);
       }
@@ -161,15 +170,28 @@ export default function PromoterPartnerButton({ compact = false }: { compact?: b
         return;
       }
       const allReturned: PromoterRow[] = [...(data.added || []), ...(data.existing || [])];
+      const waLinks: Record<string, string> = data.waLinks || {};
+      const apiSentCount = Number(data.apiSentCount || 0);
       setBulkResults({
         promoters: allReturned,
+        waLinks,
         addedCount: (data.added || []).length,
         existingCount: (data.existing || []).length,
         invalidCount: (data.invalid || []).length,
         skippedOverLimit: Number(data.skippedOverLimit || 0),
         totalPromoters: Number(data.totalPromoters || allReturned.length),
         maxPromoters: Number(data.maxPromoters || 100),
+        apiSentCount,
       });
+      setSharedIds({});
+      if (autoShareWa && apiSentCount === 0 && allReturned.length > 0) {
+        const first = allReturned[0];
+        const firstUrl = waLinks[first.id];
+        if (firstUrl) {
+          setSharedIds({ [first.id]: true });
+          window.open(firstUrl, '_blank', 'noopener,noreferrer');
+        }
+      }
       if (adminUnlocked && adminPwd) {
         void loadAdminData(adminPwd);
       }
@@ -366,9 +388,15 @@ export default function PromoterPartnerButton({ compact = false }: { compact?: b
                         ⚡ Bulk Add (Up to 100 Promoters)
                       </button>
                     </div>
-                    <span className="text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">
-                      Capacity: Up to 100 Promoters • 30% M-Pesa
-                    </span>
+                    <label className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-900 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={autoShareWa}
+                        onChange={(e) => setAutoShareWa(e.target.checked)}
+                        className="rounded"
+                      />
+                      <span>Auto-share link to WhatsApp</span>
+                    </label>
                   </div>
 
                   {addMode === 'SINGLE' ? (
@@ -445,6 +473,31 @@ export default function PromoterPartnerButton({ compact = false }: { compact?: b
                           )}
                         </div>
                         <div className="flex flex-wrap gap-1.5">
+                          {(() => {
+                            const nextUnshared = bulkResults.promoters.find((p) => !sharedIds[p.id]);
+                            const sharedCount = bulkResults.promoters.filter((p) => sharedIds[p.id]).length;
+                            if (!nextUnshared) return null;
+                            return (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const url =
+                                    bulkResults.waLinks[nextUnshared.id] ||
+                                    `https://wa.me/${nextUnshared.phone}?text=${encodeURIComponent(
+                                      `🎉 Welcome ${nextUnshared.name} as an official CBCMATERIALS.SHOP Promoter!\n\nShare your unique website referral link below and earn 30% direct M-Pesa commission on EVERY sale:\n\n${nextUnshared.referralLink}\n\nYour M-Pesa Payout Number: ${nextUnshared.localPhone}`
+                                    )}`;
+                                  setSharedIds((prev) => ({ ...prev, [nextUnshared.id]: true }));
+                                  window.open(url, '_blank', 'noopener,noreferrer');
+                                }}
+                                className="inline-flex items-center gap-1 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black px-3 py-1.5 rounded-lg cursor-pointer shadow"
+                              >
+                                <MessageCircle className="w-3.5 h-3.5" />
+                                <span>
+                                  Auto-Share Next WhatsApp ({sharedCount + 1}/{bulkResults.promoters.length})
+                                </span>
+                              </button>
+                            );
+                          })()}
                           <button
                             type="button"
                             onClick={() => {
@@ -514,9 +567,14 @@ export default function PromoterPartnerButton({ compact = false }: { compact?: b
                           <p className="text-sm font-black">
                             Promoter Link Ready for {createdPromoter.name} ({createdPromoter.localPhone})
                           </p>
-                          <p className="text-[11px] text-emerald-800">
-                            Commission Rate: <strong>30% direct to M-Pesa ({createdPromoter.localPhone})</strong> on every customer who buys through this link!
-                          </p>
+                            <p className="text-[11px] text-emerald-800">
+                              Commission Rate: <strong>30% direct to M-Pesa ({createdPromoter.localPhone})</strong>
+                              {createdSentViaApi
+                                ? ' • ✅ Auto-sent to their WhatsApp!'
+                                : autoShareWa
+                                  ? ' • ✅ WhatsApp chat opened with their unique link!'
+                                  : ''}
+                            </p>
                         </div>
                       </div>
 

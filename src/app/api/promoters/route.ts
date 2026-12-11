@@ -5,9 +5,11 @@ import {
   MAX_PROMOTERS,
   addBulkPromoters,
   addOrGetPromoter,
+  buildPromoterWaUrl,
   deletePromoterById,
   loadPromotersStore,
   markPromoterSalePaid,
+  tryAutoSendPromoterWhatsApp,
 } from '@/lib/promoters';
 
 function isAdmin(req: Request): boolean {
@@ -94,10 +96,16 @@ export async function POST(req: Request) {
         name: String(body?.name || ''),
         phone: String(body?.phone || ''),
       });
-      if (!result.ok) {
+      if (!result.ok || !result.promoter) {
         return NextResponse.json({ ok: false, error: result.error }, { status: 400 });
       }
-      return NextResponse.json({ ...result, maxPromoters: MAX_PROMOTERS });
+      const delivery = await tryAutoSendPromoterWhatsApp(result.promoter);
+      return NextResponse.json({
+        ...result,
+        waLink: delivery.waLink,
+        sentViaApi: delivery.sentViaApi,
+        maxPromoters: MAX_PROMOTERS,
+      });
     }
 
     if (action === 'add_bulk_promoters') {
@@ -115,7 +123,19 @@ export async function POST(req: Request) {
           phone: String(e?.phone || '').trim(),
         }));
       const result = await addBulkPromoters(entries);
-      return NextResponse.json(result);
+      const waLinks: Record<string, string> = {};
+      for (const p of [...result.added, ...result.existing]) {
+        waLinks[p.id] = buildPromoterWaUrl(p);
+      }
+      // Best-effort parallel API send for newly added promoters if Meta WhatsApp API is configured
+      let apiSentCount = 0;
+      if (result.added.length > 0 && (process.env.WHATSAPP_ACCESS_TOKEN || process.env.META_WHATSAPP_TOKEN)) {
+        const deliveries = await Promise.all(
+          result.added.slice(0, 25).map((p) => tryAutoSendPromoterWhatsApp(p))
+        );
+        apiSentCount = deliveries.filter((d) => d.sentViaApi).length;
+      }
+      return NextResponse.json({ ...result, waLinks, apiSentCount });
     }
 
     if (action === 'mark_paid') {

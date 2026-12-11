@@ -116,6 +116,50 @@ function generateUniquePromoterCode(name: string, existingCodes: Set<string>): s
   return fallback;
 }
 
+export function buildPromoterWelcomeMessage(promoter: PromoterRecord): string {
+  return (
+    `🎉 Welcome ${promoter.name} as an official CBCMATERIALS.SHOP Promoter!\n\n` +
+    `Share your unique website referral link below and earn *30% direct M-Pesa commission* on EVERY customer who buys (CBC Schemes, Notes, Exams, National Contests, Tutors & CV Maker):\n\n` +
+    `${promoter.referralLink}\n\n` +
+    `💰 Your M-Pesa Commission Number: ${promoter.localPhone}\n` +
+    `🔑 Your Unique Promoter Code: ${promoter.code}`
+  );
+}
+
+export function buildPromoterWaUrl(promoter: PromoterRecord): string {
+  return `https://wa.me/${promoter.phone}?text=${encodeURIComponent(buildPromoterWelcomeMessage(promoter))}`;
+}
+
+export async function tryAutoSendPromoterWhatsApp(
+  promoter: PromoterRecord
+): Promise<{ sentViaApi: boolean; waLink: string }> {
+  const waLink = buildPromoterWaUrl(promoter);
+  const waToken = (process.env.WHATSAPP_ACCESS_TOKEN || process.env.META_WHATSAPP_TOKEN || '').trim();
+  const waPhoneId = (process.env.WHATSAPP_PHONE_NUMBER_ID || process.env.META_WHATSAPP_PHONE_ID || '').trim();
+  if (!waToken || !waPhoneId) {
+    return { sentViaApi: false, waLink };
+  }
+  try {
+    const res = await fetch(`https://graph.facebook.com/v20.0/${waPhoneId}/messages`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${waToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        messaging_product: 'whatsapp',
+        to: promoter.phone,
+        type: 'text',
+        text: { body: buildPromoterWelcomeMessage(promoter) },
+      }),
+      signal: AbortSignal.timeout(8000),
+    });
+    return { sentViaApi: res.ok, waLink };
+  } catch {
+    return { sentViaApi: false, waLink };
+  }
+}
+
 export async function addOrGetPromoter(input: {
   name: string;
   phone: string;
