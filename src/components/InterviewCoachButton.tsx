@@ -481,7 +481,11 @@ export default function InterviewCoachButton({
         }
       >
         <Mic className="w-4 h-4 shrink-0" />
-        <span>LIVE INTERVIEW HELPER</span>
+        <span suppressHydrationWarning>
+          {freePromo24h
+            ? `LIVE INTERVIEW HELPER • FREE 24H (${promoRemaining})`
+            : 'LIVE INTERVIEW HELPER'}
+        </span>
       </button>
 
       {open && (
@@ -512,8 +516,10 @@ export default function InterviewCoachButton({
                       </span>
                     )}
                   </div>
-                  <p className="text-[11px] text-slate-400">
-                    Real-time AI Interview Copilot • 2 Free Trials, then ${MONTHLY_PRICE_USD}/mo (KSh {MONTHLY_PRICE_KES.toLocaleString()}) via M-Pesa STK Push
+                  <p className="text-[11px] text-slate-400" suppressHydrationWarning>
+                    {freePromo24h
+                      ? `🎉 24-Hour FREE Offer Active (${promoRemaining}) — Unlimited Live Interviews at KSh 0!`
+                      : `Real-time AI Interview Copilot • 2 Free Trials, then $${MONTHLY_PRICE_USD}/mo (KSh ${MONTHLY_PRICE_KES.toLocaleString()}) via M-Pesa STK Push`}
                   </p>
                 </div>
               </div>
@@ -909,7 +915,7 @@ export default function InterviewCoachButton({
                             : `${trialsRemaining} free trial${trialsRemaining === 1 ? '' : 's'} left • $${MONTHLY_PRICE_USD}/mo after`}
                       </span>
                       <div className="flex flex-wrap items-center gap-2">
-                        {!isSubscribed && (
+                        {!isSubscribed && !freePromo24h && (
                           <button
                             type="button"
                             onClick={() => setShowPaywall(true)}
