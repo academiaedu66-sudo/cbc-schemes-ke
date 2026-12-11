@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { verifyAdminPasswordString } from '@/lib/admin-auth';
+import { supabaseAdmin } from '@/lib/supabase';
 import { normalizeKenyanPhone } from '@/lib/mpesa';
 import {
   MAX_PROMOTERS,
@@ -21,9 +22,51 @@ export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const code = (searchParams.get('code') || '').trim().toUpperCase();
   const phone = (searchParams.get('phone') || '').trim();
+  const source = (searchParams.get('source') || '').trim().toLowerCase();
 
   if (isAdmin(req)) {
     const store = await loadPromotersStore();
+
+    if (source === 'contacts') {
+      const existingPhones = new Set(store.promoters.map((p) => p.phone));
+      let contacts: Array<{
+        id: string;
+        name: string;
+        phoneIntl: string;
+        phoneLocal: string;
+        label?: string;
+        alreadyPromoter: boolean;
+      }> = [];
+      try {
+        const { data, error } = await supabaseAdmin.storage
+          .from('cbc-materials')
+          .download('_system/admin-bulk-contacts.json');
+        if (!error && data) {
+          const parsed = JSON.parse(await data.text());
+          if (Array.isArray(parsed)) {
+            contacts = parsed
+              .filter((c) => c && c.enabled !== false && c.phoneIntl)
+              .map((c) => ({
+                id: String(c.id || c.phoneIntl),
+                name: String(c.name || 'Contact').trim(),
+                phoneIntl: String(c.phoneIntl),
+                phoneLocal: String(c.phoneLocal || c.phoneIntl),
+                label: String(c.label || ''),
+                alreadyPromoter: existingPhones.has(String(c.phoneIntl)),
+              }));
+          }
+        }
+      } catch {
+        contacts = [];
+      }
+      return NextResponse.json({
+        ok: true,
+        contacts,
+        totalContacts: contacts.length,
+        promoterCount: store.promoters.length,
+        maxPromoters: MAX_PROMOTERS,
+      });
+    }
     const confirmedSales = store.sales.filter((s) => s.status === 'PENDING_PAYOUT' || s.status === 'PAID');
     const totalPendingCommissionKes = store.sales
       .filter((s) => s.status === 'PENDING_PAYOUT')

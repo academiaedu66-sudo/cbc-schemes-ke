@@ -11,6 +11,7 @@ import {
   MessageCircle,
   Plus,
   RefreshCw,
+  Search,
   Trash2,
   Upload,
   Users,
@@ -49,9 +50,25 @@ interface SaleRow {
   confirmedAt?: string;
 }
 
+interface SelectableContact {
+  id: string;
+  name: string;
+  phoneIntl: string;
+  phoneLocal: string;
+  alreadyPromoter?: boolean;
+}
+
 export default function PromoterPartnerButton({ compact = false }: { compact?: boolean }) {
   const [open, setOpen] = useState(false);
-  const [tab, setTab] = useState<'GENERATE' | 'ADMIN'>('GENERATE');
+  const [tab, setTab] = useState<'GENERATE' | 'PICKER' | 'ADMIN'>('GENERATE');
+
+  // Contact Picker State (Upload ALL contacts or load all 2,590+ saved website contacts, then select up to 100)
+  const [allContacts, setAllContacts] = useState<SelectableContact[]>([]);
+  const [loadingContacts, setLoadingContacts] = useState(false);
+  const [contactSearch, setContactSearch] = useState('');
+  const [selectedContactIds, setSelectedContactIds] = useState<Record<string, boolean>>({});
+  const [pickerAdminPwd, setPickerAdminPwd] = useState('');
+  const [pickerVisibleLimit, setPickerVisibleLimit] = useState(60);
 
   // Add Promoter / Auto-Generate Link State (Single + Bulk up to 100)
   const [addMode, setAddMode] = useState<'SINGLE' | 'BULK'>('SINGLE');
@@ -248,7 +265,6 @@ export default function PromoterPartnerButton({ compact = false }: { compact?: b
               break;
             }
           }
-          if (parsedLines.length >= 100) break;
         }
       } else {
         const rows = raw.split(/\r?\n/);
@@ -265,7 +281,6 @@ export default function PromoterPartnerButton({ compact = false }: { compact?: b
           const candidateName =
             cells.find((c) => !c.includes(rawPhone.trim()) && /[a-zA-Z]{2,}/.test(c)) || '';
           pushContact(candidateName, rawPhone);
-          if (parsedLines.length >= 100) break;
         }
       }
 
@@ -276,13 +291,119 @@ export default function PromoterPartnerButton({ compact = false }: { compact?: b
         return;
       }
 
-      setBulkText(parsedLines.join('\n'));
+      // Populate ALL uploaded contacts into the interactive checkbox picker!
+      const parsedObjects: SelectableContact[] = parsedLines.map((line, idx) => {
+        const commaIdx = line.lastIndexOf(',');
+        const cName = commaIdx >= 0 ? line.slice(0, commaIdx).trim() : `Contact ${idx + 1}`;
+        const cPhone = commaIdx >= 0 ? line.slice(commaIdx + 1).trim() : line.trim();
+        return {
+          id: `file_${idx}_${cPhone}`,
+          name: cName || `Contact ${idx + 1}`,
+          phoneIntl: cPhone,
+          phoneLocal: cPhone,
+        };
+      });
+      setAllContacts(parsedObjects);
+      setSelectedContactIds({});
+      setPickerVisibleLimit(60);
+      setTab('PICKER');
+      setBulkText(parsedLines.slice(0, 100).join('\n'));
       setUploadNote(
-        `✅ Loaded ${parsedLines.length} contacts from "${file.name}" — click "Add All & Auto-Generate" below!`
+        `✅ Loaded ALL ${parsedObjects.length} contacts from "${file.name}"! Tick the ones you want below to make them Promoters.`
       );
     };
     reader.readAsText(file);
     e.target.value = '';
+  };
+
+  const loadSavedWebsiteContacts = async (pwd: string) => {
+    setErrorMsg('');
+    setLoadingContacts(true);
+    try {
+      const res = await fetch('/api/promoters?source=contacts', {
+        headers: { 'x-admin-password': pwd.trim() },
+        cache: 'no-store',
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.ok) {
+        setErrorMsg(data?.error || 'Invalid admin password.');
+        return;
+      }
+      setAllContacts(data.contacts || []);
+      setSelectedContactIds({});
+      setPickerVisibleLimit(60);
+      setUploadNote(
+        `✅ Loaded ALL ${(data.contacts || []).length.toLocaleString()} saved website contacts! Search & tick the ones you want to add as Promoters (${data.promoterCount}/${data.maxPromoters} slots used).`
+      );
+      if (pwd.trim() && !adminPwd) setAdminPwd(pwd.trim());
+    } catch {
+      setErrorMsg('Network error loading saved website contacts.');
+    } finally {
+      setLoadingContacts(false);
+    }
+  };
+
+  const handleAddSelectedFromPicker = async () => {
+    const chosen = allContacts.filter((c) => selectedContactIds[c.id] && !c.alreadyPromoter);
+    if (chosen.length === 0) {
+      setErrorMsg('Tick at least one contact first.');
+      return;
+    }
+    if (chosen.length > 100) {
+      setErrorMsg('You can select up to 100 promoters at once.');
+      return;
+    }
+    setErrorMsg('');
+    setBusyAdd(true);
+    try {
+      const res = await fetch('/api/promoters', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'add_bulk_promoters',
+          entries: chosen.map((c) => ({ name: c.name, phone: c.phoneLocal || c.phoneIntl })),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.ok) {
+        setErrorMsg(data?.error || 'Could not add selected promoters.');
+        return;
+      }
+      const allReturned: PromoterRow[] = [...(data.added || []), ...(data.existing || [])];
+      const waLinks: Record<string, string> = data.waLinks || {};
+      const apiSentCount = Number(data.apiSentCount || 0);
+      setBulkResults({
+        promoters: allReturned,
+        waLinks,
+        addedCount: (data.added || []).length,
+        existingCount: (data.existing || []).length,
+        invalidCount: (data.invalid || []).length,
+        skippedOverLimit: Number(data.skippedOverLimit || 0),
+        totalPromoters: Number(data.totalPromoters || allReturned.length),
+        maxPromoters: Number(data.maxPromoters || 100),
+        apiSentCount,
+      });
+      // Mark newly added as alreadyPromoter in picker
+      const addedPhones = new Set(allReturned.map((p) => p.phone));
+      setAllContacts((prev) =>
+        prev.map((c) => (addedPhones.has(c.phoneIntl) ? { ...c, alreadyPromoter: true } : c))
+      );
+      setSelectedContactIds({});
+      setAddMode('BULK');
+      setTab('GENERATE');
+      if (autoShareWa && apiSentCount === 0 && allReturned.length > 0) {
+        const first = allReturned[0];
+        const firstUrl = waLinks[first.id];
+        if (firstUrl) {
+          setSharedIds({ [first.id]: true });
+          window.open(firstUrl, '_blank', 'noopener,noreferrer');
+        }
+      }
+    } catch {
+      setErrorMsg('Network error adding selected promoters.');
+    } finally {
+      setBusyAdd(false);
+    }
   };
 
   const downloadBulkCsv = (rows: PromoterRow[]) => {
@@ -424,6 +545,21 @@ export default function PromoterPartnerButton({ compact = false }: { compact?: b
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Add Promoter &amp; Get 30% Link</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTab('PICKER');
+                    if (allContacts.length === 0 && adminPwd.trim()) {
+                      void loadSavedWebsiteContacts(adminPwd);
+                    }
+                  }}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-black cursor-pointer ${
+                    tab === 'PICKER' ? 'bg-sky-700 text-white' : 'bg-sky-50 text-sky-900 border border-sky-200 hover:bg-sky-100'
+                  }`}
+                >
+                  <Users className="w-3.5 h-3.5" />
+                  <span>📋 Pick From All Contacts</span>
                 </button>
                 <button
                   type="button"
@@ -725,6 +861,190 @@ export default function PromoterPartnerButton({ compact = false }: { compact?: b
                       </div>
                     </div>
                   )}
+                </div>
+              )}
+
+              {tab === 'PICKER' && (
+                <div className="space-y-3.5">
+                  <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-xs font-black text-slate-800 uppercase tracking-wider">
+                        Upload ALL Contacts or Load Saved Website Contacts (2,590+), Then Tick Who You Want
+                      </p>
+                      <label className="inline-flex items-center gap-1.5 bg-[#0b2c54] hover:bg-slate-900 text-white font-black text-[11px] px-3 py-1.5 rounded-lg cursor-pointer shadow-xs">
+                        <Upload className="w-3.5 h-3.5" />
+                        <span>Upload Contacts File (.vcf, .csv, .txt)</span>
+                        <input
+                          type="file"
+                          accept=".vcf,.vcard,.csv,.txt,text/vcard,text/csv,text/plain"
+                          onChange={handleUploadContactsFile}
+                          className="hidden"
+                        />
+                      </label>
+                    </div>
+
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        void loadSavedWebsiteContacts(pickerAdminPwd || adminPwd);
+                      }}
+                      className="flex flex-wrap items-center gap-2"
+                    >
+                      <input
+                        type="password"
+                        value={pickerAdminPwd || adminPwd}
+                        onChange={(e) => setPickerAdminPwd(e.target.value)}
+                        placeholder="Admin Password (to load your 2,590+ saved website contacts)"
+                        className="flex-1 min-w-[200px] px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl"
+                      />
+                      <button
+                        type="submit"
+                        disabled={loadingContacts}
+                        className="inline-flex items-center gap-1.5 bg-sky-700 hover:bg-sky-800 text-white font-black text-xs px-4 py-2 rounded-xl cursor-pointer disabled:opacity-60"
+                      >
+                        {loadingContacts ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Users className="w-3.5 h-3.5" />}
+                        <span>{loadingContacts ? 'Loading Contacts...' : 'Load Saved Website Contacts'}</span>
+                      </button>
+                    </form>
+
+                    {uploadNote && (
+                      <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11.5px] font-bold rounded-xl px-3 py-2">
+                        {uploadNote}
+                      </div>
+                    )}
+                  </div>
+
+                  {allContacts.length > 0 && (() => {
+                    const q = contactSearch.trim().toLowerCase();
+                    const filtered = q
+                      ? allContacts.filter(
+                          (c) =>
+                            c.name.toLowerCase().includes(q) ||
+                            c.phoneLocal.toLowerCase().includes(q) ||
+                            c.phoneIntl.toLowerCase().includes(q)
+                        )
+                      : allContacts;
+                    const visibleRows = filtered.slice(0, pickerVisibleLimit);
+                    const selectedCount = Object.values(selectedContactIds).filter(Boolean).length;
+
+                    return (
+                      <div className="space-y-2.5">
+                        {/* Search + Bulk Selection Controls */}
+                        <div className="flex flex-wrap items-center gap-2">
+                          <div className="relative flex-1 min-w-[200px]">
+                            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                            <input
+                              type="text"
+                              value={contactSearch}
+                              onChange={(e) => {
+                                setContactSearch(e.target.value);
+                                setPickerVisibleLimit(60);
+                              }}
+                              placeholder={`Search ${allContacts.length.toLocaleString()} contacts by name or phone...`}
+                              className="w-full pl-8 pr-3 py-2 text-xs bg-white border border-slate-300 rounded-xl"
+                            />
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const next = { ...selectedContactIds };
+                              let added = 0;
+                              for (const c of visibleRows) {
+                                if (c.alreadyPromoter || next[c.id]) continue;
+                                if (Object.values(next).filter(Boolean).length >= 100) break;
+                                next[c.id] = true;
+                                added++;
+                                if (added >= 20) break;
+                              }
+                              setSelectedContactIds(next);
+                            }}
+                            className="text-[11px] font-black px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 cursor-pointer"
+                          >
+                            + Select 20 Visible
+                          </button>
+                          {selectedCount > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => setSelectedContactIds({})}
+                              className="text-[11px] font-bold px-2.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 cursor-pointer"
+                            >
+                              Clear ({selectedCount})
+                            </button>
+                          )}
+                        </div>
+
+                        {/* Sticky Confirm Selection Bar */}
+                        <div className="flex flex-wrap items-center justify-between gap-2 bg-emerald-50 border border-emerald-200 rounded-xl px-3.5 py-2.5">
+                          <span className="text-xs font-black text-emerald-950">
+                            Showing {visibleRows.length} of {filtered.length.toLocaleString()} contacts •{' '}
+                            <span className="text-emerald-700">{selectedCount} selected</span>
+                          </span>
+                          <button
+                            type="button"
+                            disabled={busyAdd || selectedCount === 0}
+                            onClick={() => void handleAddSelectedFromPicker()}
+                            className="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs px-4 py-2 rounded-xl shadow cursor-pointer disabled:opacity-50"
+                          >
+                            {busyAdd ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
+                            <span>Add Selected ({selectedCount}) as Promoters →</span>
+                          </button>
+                        </div>
+
+                        {/* Scrollable Checkbox List */}
+                        <div className="max-h-72 overflow-y-auto border border-slate-200 rounded-xl divide-y divide-slate-100 bg-white">
+                          {visibleRows.map((c) => {
+                            const checked = Boolean(selectedContactIds[c.id]);
+                            return (
+                              <label
+                                key={c.id}
+                                className={`flex items-center justify-between gap-3 px-3.5 py-2 text-xs cursor-pointer transition ${
+                                  c.alreadyPromoter
+                                    ? 'bg-slate-50 opacity-65 cursor-default'
+                                    : checked
+                                      ? 'bg-emerald-50/70'
+                                      : 'hover:bg-slate-50'
+                                }`}
+                              >
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                  <input
+                                    type="checkbox"
+                                    disabled={Boolean(c.alreadyPromoter)}
+                                    checked={checked || Boolean(c.alreadyPromoter)}
+                                    onChange={(e) => {
+                                      setSelectedContactIds((prev) => ({
+                                        ...prev,
+                                        [c.id]: e.target.checked,
+                                      }));
+                                    }}
+                                    className="rounded w-4 h-4 shrink-0"
+                                  />
+                                  <div className="truncate">
+                                    <span className="font-black text-slate-900">{c.name}</span>{' '}
+                                    <span className="text-slate-500 font-mono">{c.phoneLocal}</span>
+                                  </div>
+                                </div>
+                                {c.alreadyPromoter && (
+                                  <span className="text-[10px] font-black bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full shrink-0">
+                                    ✓ Already Promoter
+                                  </span>
+                                )}
+                              </label>
+                            );
+                          })}
+                        </div>
+
+                        {filtered.length > pickerVisibleLimit && (
+                          <button
+                            type="button"
+                            onClick={() => setPickerVisibleLimit((n) => n + 100)}
+                            className="w-full py-2 text-xs font-black text-[#0b2c54] bg-slate-100 hover:bg-slate-200 rounded-xl cursor-pointer"
+                          >
+                            Load More Contacts ({filtered.length - pickerVisibleLimit} remaining)
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })()}
                 </div>
               )}
 
