@@ -12,6 +12,7 @@ import {
   Plus,
   RefreshCw,
   Trash2,
+  Upload,
   Users,
   Wallet,
   X,
@@ -57,6 +58,7 @@ export default function PromoterPartnerButton({ compact = false }: { compact?: b
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [bulkText, setBulkText] = useState('');
+  const [uploadNote, setUploadNote] = useState('');
   const [busyAdd, setBusyAdd] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [createdPromoter, setCreatedPromoter] = useState<PromoterRow | null>(null);
@@ -200,6 +202,87 @@ export default function PromoterPartnerButton({ compact = false }: { compact?: b
     } finally {
       setBusyAdd(false);
     }
+  };
+
+  const handleUploadContactsFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setErrorMsg('');
+    setUploadNote('');
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const raw = typeof reader.result === 'string' ? reader.result : '';
+      if (!raw.trim()) {
+        setErrorMsg('The uploaded contacts file was empty.');
+        return;
+      }
+
+      const parsedLines: string[] = [];
+      const seenPhones = new Set<string>();
+
+      const pushContact = (contactName: string, rawPhone: string) => {
+        const digits = rawPhone.replace(/[^\d+]/g, '');
+        const key = digits.slice(-9);
+        if (key.length < 9 || seenPhones.has(key)) return;
+        seenPhones.add(key);
+        const cleanName = contactName.replace(/[\r\n,]+/g, ' ').trim();
+        parsedLines.push(cleanName ? `${cleanName}, ${digits}` : digits);
+      };
+
+      if (/BEGIN:VCARD/i.test(raw)) {
+        const cards = raw.split(/BEGIN:VCARD/i).slice(1);
+        for (const card of cards) {
+          const fnMatch = card.match(/^FN[^:]*:(.+)$/im);
+          const nMatch = card.match(/^N[^:]*:([^;\r\n]*);?([^;\r\n]*)/im);
+          const nameVal = (
+            fnMatch?.[1] ||
+            [nMatch?.[2], nMatch?.[1]].filter(Boolean).join(' ') ||
+            ''
+          ).trim();
+          const telMatches = card.matchAll(/^TEL[^:]*:(.+)$/gim);
+          for (const tm of telMatches) {
+            const p = (tm[1] || '').trim();
+            if (/(?:\+?254|0)[17]\d[\d\s-]{6,10}/.test(p)) {
+              pushContact(nameVal, p);
+              break;
+            }
+          }
+          if (parsedLines.length >= 100) break;
+        }
+      } else {
+        const rows = raw.split(/\r?\n/);
+        for (const row of rows) {
+          const trimmed = row.trim();
+          if (!trimmed) continue;
+          const phoneMatch = trimmed.match(/(?:\+?254|0)[17]\d[\d\s-]{6,10}/);
+          if (!phoneMatch) continue;
+          const rawPhone = phoneMatch[0];
+          const cells = trimmed
+            .split(/[,;\t]+/)
+            .map((c) => c.replace(/^["']|["']$/g, '').trim())
+            .filter(Boolean);
+          const candidateName =
+            cells.find((c) => !c.includes(rawPhone.trim()) && /[a-zA-Z]{2,}/.test(c)) || '';
+          pushContact(candidateName, rawPhone);
+          if (parsedLines.length >= 100) break;
+        }
+      }
+
+      if (parsedLines.length === 0) {
+        setErrorMsg(
+          'No valid Kenyan M-Pesa phone numbers (07... / 01... / +254...) were found in that file.'
+        );
+        return;
+      }
+
+      setBulkText(parsedLines.join('\n'));
+      setUploadNote(
+        `✅ Loaded ${parsedLines.length} contacts from "${file.name}" — click "Add All & Auto-Generate" below!`
+      );
+    };
+    reader.readAsText(file);
+    e.target.value = '';
   };
 
   const downloadBulkCsv = (rows: PromoterRow[]) => {
@@ -434,12 +517,29 @@ export default function PromoterPartnerButton({ compact = false }: { compact?: b
                   <form onSubmit={handleBulkAddPromoters} className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <p className="text-xs font-black text-slate-800 uppercase tracking-wider">
-                        Bulk Paste Up to 100 Promoter Phone Numbers (1 Per Line)
+                        Upload or Paste Up to 100 Promoter Contacts
                       </p>
-                      <span className="text-[11px] font-bold text-slate-500">
-                        Lines pasted: {bulkText.split(/\r?\n/).filter((l) => l.trim()).length} / 100
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <label className="inline-flex items-center gap-1.5 bg-[#0b2c54] hover:bg-slate-900 text-white font-black text-[11px] px-3 py-1.5 rounded-lg cursor-pointer shadow-xs">
+                          <Upload className="w-3.5 h-3.5" />
+                          <span>Upload Contacts File (.vcf, .csv, .txt)</span>
+                          <input
+                            type="file"
+                            accept=".vcf,.vcard,.csv,.txt,text/vcard,text/csv,text/plain"
+                            onChange={handleUploadContactsFile}
+                            className="hidden"
+                          />
+                        </label>
+                        <span className="text-[11px] font-bold text-slate-500">
+                          {bulkText.split(/\r?\n/).filter((l) => l.trim()).length} / 100
+                        </span>
+                      </div>
                     </div>
+                    {uploadNote && (
+                      <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11.5px] font-bold rounded-xl px-3 py-2">
+                        {uploadNote}
+                      </div>
+                    )}
                     <textarea
                       rows={6}
                       value={bulkText}
