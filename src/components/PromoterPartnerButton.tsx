@@ -782,19 +782,52 @@ export default function PromoterPartnerButton({ compact = false }: { compact?: b
                         </div>
                       </div>
 
-                      <div className="flex items-center justify-between">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <h4 className="text-xs font-black uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
                           <Users className="w-4 h-4 text-emerald-700" />
-                          <span>Active Promoters ({promoters.length})</span>
+                          <span>Active Promoters ({promoters.length} / 100)</span>
                         </h4>
-                        <button
-                          type="button"
-                          onClick={() => void loadAdminData(adminPwd)}
-                          className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0b2c54] hover:underline cursor-pointer"
-                        >
-                          <RefreshCw className="w-3.5 h-3.5" />
-                          <span>Refresh</span>
-                        </button>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {(() => {
+                            const nextAdminUnshared = promoters.find((p) => !sharedIds[p.id]);
+                            const sharedCnt = promoters.filter((p) => sharedIds[p.id]).length;
+                            if (!nextAdminUnshared) return null;
+                            return (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const url = `https://wa.me/${nextAdminUnshared.phone}?text=${encodeURIComponent(
+                                    `🎉 Welcome ${nextAdminUnshared.name} as an official CBCMATERIALS.SHOP Promoter!\n\nShare your unique website referral link below and earn *30% direct M-Pesa commission* on EVERY customer who buys:\n\n${nextAdminUnshared.referralLink}\n\n💰 Your M-Pesa Commission Number: ${nextAdminUnshared.localPhone}\n🔑 Your Unique Code: ${nextAdminUnshared.code}`
+                                  )}`;
+                                  setSharedIds((prev) => ({ ...prev, [nextAdminUnshared.id]: true }));
+                                  window.open(url, '_blank', 'noopener,noreferrer');
+                                }}
+                                className="inline-flex items-center gap-1 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black px-2.5 py-1.5 rounded-lg cursor-pointer shadow-xs"
+                              >
+                                <MessageCircle className="w-3.5 h-3.5" />
+                                <span>Auto-Share Next WhatsApp ({sharedCnt + 1}/{promoters.length})</span>
+                              </button>
+                            );
+                          })()}
+                          {promoters.length > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => downloadBulkCsv(promoters)}
+                              className="inline-flex items-center gap-1 bg-[#0b2c54] hover:bg-slate-900 text-white text-[11px] font-black px-2.5 py-1.5 rounded-lg cursor-pointer"
+                            >
+                              <Download className="w-3 h-3" />
+                              <span>CSV</span>
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => void loadAdminData(adminPwd)}
+                            className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0b2c54] hover:underline cursor-pointer"
+                          >
+                            <RefreshCw className="w-3.5 h-3.5" />
+                            <span>Refresh</span>
+                          </button>
+                        </div>
                       </div>
 
                       {/* Promoters List */}
@@ -822,6 +855,22 @@ export default function PromoterPartnerButton({ compact = false }: { compact?: b
                                 </p>
                               </div>
                               <div className="flex items-center gap-1.5 shrink-0">
+                                <a
+                                  href={`https://wa.me/${p.phone}?text=${encodeURIComponent(
+                                    `🎉 Welcome ${p.name} as an official CBCMATERIALS.SHOP Promoter!\n\nShare your unique website referral link below and earn *30% direct M-Pesa commission* on EVERY customer who buys:\n\n${p.referralLink}\n\n💰 Your M-Pesa Commission Number: ${p.localPhone}\n🔑 Your Unique Code: ${p.code}`
+                                  )}`}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  onClick={() => setSharedIds((prev) => ({ ...prev, [p.id]: true }))}
+                                  className={`inline-flex items-center gap-1 font-black text-[11px] px-2.5 py-1.5 rounded-lg ${
+                                    sharedIds[p.id]
+                                      ? 'bg-emerald-100 text-emerald-800'
+                                      : 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                                  }`}
+                                >
+                                  <MessageCircle className="w-3 h-3" />
+                                  <span>{sharedIds[p.id] ? 'Sent ✓' : 'WhatsApp'}</span>
+                                </a>
                                 <button
                                   type="button"
                                   onClick={() => copyLink(p.referralLink, p.id)}
