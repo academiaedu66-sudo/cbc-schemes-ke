@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { MonetizationProvider } from "@/components/MonetizationEngine";
+import PromoterTracker from "@/components/PromoterTracker";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -171,6 +172,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <meta name="msvalidate.01" content="YOUR_BING_VERIFICATION_CODE" />
       </head>
       <body className="min-h-full flex flex-col">
+        <PromoterTracker />
         <MonetizationProvider>{children}</MonetizationProvider>
       </body>
     </html>

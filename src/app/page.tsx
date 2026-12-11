@@ -61,6 +61,7 @@ import {
   ContestFirst100Banner,
   FloatingContestPill,
 } from '@/components/ContestFirst100Widget';
+import PromoterPartnerButton from '@/components/PromoterPartnerButton';
 import {
   AdSlot,
   PartnerBonusStrip,
@@ -747,6 +748,7 @@ export default function HomePage() {
               </div>
               <div className="flex flex-wrap items-center gap-2.5 shrink-0">
                 <InterviewCoachButton hero />
+                <PromoterPartnerButton compact />
                 <CvResumeGeneratorButton compact />
               </div>
             </div>

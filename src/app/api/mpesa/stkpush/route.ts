@@ -16,6 +16,10 @@ import { formatPayHeroAuthHeader, getStoredPaymentConfig } from '@/lib/payment-c
 import { recordPurchaseAttempt } from '@/lib/purchase-attempts';
 import { recordBuyerMpesaName } from '@/lib/buyer-identity';
 import {
+  extractPromoCodeFromCookie,
+  recordPendingPromoterOrder,
+} from '@/lib/promoters';
+import {
   formatBookTermLabel,
   getBookPriceKes,
   normalizeBookTerm,
@@ -49,7 +53,11 @@ export async function POST(req: Request) {
       buyerName,
       donationAmountUsd,
       donationAmountKes,
+      promoCode: bodyPromoCode,
     } = await req.json();
+    const activePromoCode =
+      (typeof bodyPromoCode === 'string' ? bodyPromoCode.trim().toUpperCase() : '') ||
+      extractPromoCodeFromCookie(req.headers.get('cookie'));
     const cleanBookTitle = typeof bookTitle === 'string' ? bookTitle.trim().slice(0, 140) : '';
     const normTerm = normalizeBookTerm(bookTerm ?? 1);
     const termTag = formatBookTermLabel(normTerm);
@@ -442,8 +450,23 @@ export async function POST(req: Request) {
         console.error('Supabase orders insert error:', phInsertErr);
       }
 
+      if (activePromoCode) {
+        void recordPendingPromoterOrder({
+          checkoutRequestIds: [
+            checkoutRequestId,
+            phData?.CheckoutRequestID ? `PAYHERO_${phData.CheckoutRequestID}` : '',
+            `PAYHERO_${externalRef}`,
+          ].filter(Boolean),
+          promoCode: activePromoCode,
+          buyerPhone: phone,
+          buyerName: cleanBuyerName,
+          itemTitle: resource.title,
+          amountKes: actualAmountNum,
+        }).catch(() => {});
+      }
+
       void sendWhatsAppAdminNotification(
-        `📲 *STK PUSH SENT TO ${phone} (KES ${actualAmountNum})*\n• Material: ${resource.title}`
+        `📲 *STK PUSH SENT TO ${phone} (KES ${actualAmountNum})*\n• Material: ${resource.title}${activePromoCode ? `\n• 🤝 Referred By Promoter Code: ${activePromoCode}` : ''}`
       );
 
       return NextResponse.json({

@@ -13,6 +13,7 @@ import {
   extractMpesaNameFromPayload,
   recordBuyerMpesaName,
 } from '@/lib/buyer-identity';
+import { confirmPromoterSaleByCheckoutIds } from '@/lib/promoters';
 
 export async function POST(req: Request) {
   try {
@@ -108,6 +109,15 @@ export async function POST(req: Request) {
           if (amountNum > 0) {
             await triggerInstantPayHeroPayout({ amount: amountNum, receipt: String(receipt) });
           }
+
+          // Credit 30% Promoter Commission & immediately notify owner who referred this customer
+          void confirmPromoterSaleByCheckoutIds({
+            candidateIds,
+            receipt: String(receipt),
+            amountKes: amountNum || undefined,
+            buyerPhone: payerPhone || undefined,
+            buyerName: extractedPayerName || undefined,
+          }).catch(() => {});
 
           // Report completed M-Pesa Purchase directly to Facebook Monetization / Conversions API
           void getStoredMonetizationConfig()
