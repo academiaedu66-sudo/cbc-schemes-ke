@@ -90,6 +90,32 @@ export function extractPromoCodeFromCookie(cookieHeader: string | null): string 
   return decodeURIComponent(match[1]).trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
 }
 
+const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+function generateUniquePromoterCode(name: string, existingCodes: Set<string>): string {
+  const letters = String(name || '')
+    .toUpperCase()
+    .replace(/[^A-Z]/g, '')
+    .slice(0, 3);
+  const prefix = letters.length >= 2 ? letters : 'CBC';
+
+  for (let attempt = 0; attempt < 40; attempt++) {
+    const bytes = crypto.randomBytes(6);
+    let rand = '';
+    for (let i = 0; i < 6; i++) {
+      rand += CODE_ALPHABET[bytes[i] % CODE_ALPHABET.length];
+    }
+    const candidate = `${prefix}-${rand}`;
+    if (!existingCodes.has(candidate)) {
+      existingCodes.add(candidate);
+      return candidate;
+    }
+  }
+  const fallback = `P-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+  existingCodes.add(fallback);
+  return fallback;
+}
+
 export async function addOrGetPromoter(input: {
   name: string;
   phone: string;
@@ -121,7 +147,8 @@ export async function addOrGetPromoter(input: {
     };
   }
 
-  const code = `P${normalized.slice(-9)}`;
+  const existingCodes = new Set(store.promoters.map((p) => p.code.toUpperCase()));
+  const code = generateUniquePromoterCode(cleanName, existingCodes);
   const referralLink = `${SITE_BASE}/?promo=${code}`;
   const promoter: PromoterRecord = {
     id: crypto.randomUUID(),
@@ -155,6 +182,7 @@ export async function addBulkPromoters(
   maxPromoters: number;
 }> {
   const store = await loadPromotersStore();
+  const existingCodes = new Set(store.promoters.map((p) => p.code.toUpperCase()));
   const added: PromoterRecord[] = [];
   const existing: PromoterRecord[] = [];
   const invalid: string[] = [];
@@ -178,7 +206,7 @@ export async function addBulkPromoters(
     const localPhone = toLocalKenyanFormat(normalized) || normalized;
     const cleanName =
       String(raw.name || '').trim().slice(0, 60) || `Promoter ${localPhone.slice(-4)}`;
-    const code = `P${normalized.slice(-9)}`;
+    const code = generateUniquePromoterCode(cleanName, existingCodes);
     const promoter: PromoterRecord = {
       id: crypto.randomUUID(),
       code,
