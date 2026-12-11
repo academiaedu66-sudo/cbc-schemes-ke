@@ -119,7 +119,10 @@ export default function PromoterPartnerButton({ compact = false }: { compact?: b
     try {
       const res = await fetch('/api/promoters', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-admin-password': adminPwd.trim(),
+        },
         body: JSON.stringify({
           action: 'add_promoter',
           name: name.trim(),
@@ -177,7 +180,10 @@ export default function PromoterPartnerButton({ compact = false }: { compact?: b
     try {
       const res = await fetch('/api/promoters', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-admin-password': adminPwd.trim(),
+        },
         body: JSON.stringify({
           action: 'add_bulk_promoters',
           entries,
@@ -358,7 +364,10 @@ export default function PromoterPartnerButton({ compact = false }: { compact?: b
     try {
       const res = await fetch('/api/promoters', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-admin-password': adminPwd.trim(),
+        },
         body: JSON.stringify({
           action: 'add_bulk_promoters',
           entries: chosen.map((c) => ({ name: c.name, phone: c.phoneLocal || c.phoneIntl })),
@@ -534,6 +543,51 @@ export default function PromoterPartnerButton({ compact = false }: { compact?: b
             </div>
 
             <div className="p-5 space-y-4 text-left">
+              {errorMsg && (
+                <div className="bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold rounded-xl px-3.5 py-2.5">
+                  {errorMsg}
+                </div>
+              )}
+
+              {!adminUnlocked ? (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void loadAdminData(adminPwd);
+                  }}
+                  className="bg-slate-50 border border-slate-200 rounded-2xl p-6 max-w-md mx-auto space-y-3.5 text-center"
+                >
+                  <div className="w-12 h-12 rounded-full bg-[#0b2c54] text-emerald-300 mx-auto flex items-center justify-center shadow">
+                    <Lock className="w-6 h-6" />
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-sm sm:text-base font-black text-slate-900">
+                      Admin Password Required
+                    </p>
+                    <p className="text-xs text-slate-600">
+                      Enter your Admin Password to add promoters, pick from saved contacts, generate 30% referral links, or manage M-Pesa payouts.
+                    </p>
+                  </div>
+                  <input
+                    type="password"
+                    required
+                    autoFocus
+                    value={adminPwd}
+                    onChange={(e) => setAdminPwd(e.target.value)}
+                    placeholder="Enter Admin Password"
+                    className="w-full px-3.5 py-2.5 text-sm bg-white border-2 border-slate-300 focus:border-[#0b2c54] rounded-xl text-center outline-none"
+                  />
+                  <button
+                    type="submit"
+                    disabled={loadingAdmin}
+                    className="w-full inline-flex items-center justify-center gap-2 bg-[#0b2c54] hover:bg-slate-900 text-white font-black text-xs sm:text-sm py-3 px-4 rounded-xl shadow cursor-pointer disabled:opacity-60"
+                  >
+                    {loadingAdmin ? <Loader2 className="w-4 h-4 animate-spin" /> : <Lock className="w-4 h-4" />}
+                    <span>{loadingAdmin ? 'Verifying Password...' : 'Unlock Promoter Manager'}</span>
+                  </button>
+                </form>
+              ) : (
+                <>
               {/* Tabs */}
               <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
                 <button
@@ -572,12 +626,6 @@ export default function PromoterPartnerButton({ compact = false }: { compact?: b
                   <span>Admin: Track Referrals &amp; M-Pesa Payouts</span>
                 </button>
               </div>
-
-              {errorMsg && (
-                <div className="bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold rounded-xl px-3.5 py-2.5">
-                  {errorMsg}
-                </div>
-              )}
 
               {tab === 'GENERATE' && (
                 <div className="space-y-4">
@@ -1267,6 +1315,8 @@ export default function PromoterPartnerButton({ compact = false }: { compact?: b
                     </div>
                   )}
                 </div>
+              )}
+                </>
               )}
             </div>
           </div>

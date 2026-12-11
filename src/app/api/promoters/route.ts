@@ -135,6 +135,9 @@ export async function POST(req: Request) {
     const action = String(body?.action || 'add_promoter');
 
     if (action === 'add_promoter') {
+      if (!isAdmin(req)) {
+        return NextResponse.json({ ok: false, error: 'Admin password required.' }, { status: 401 });
+      }
       const result = await addOrGetPromoter({
         name: String(body?.name || ''),
         phone: String(body?.phone || ''),
@@ -152,6 +155,9 @@ export async function POST(req: Request) {
     }
 
     if (action === 'add_bulk_promoters') {
+      if (!isAdmin(req)) {
+        return NextResponse.json({ ok: false, error: 'Admin password required.' }, { status: 401 });
+      }
       const rawEntries = Array.isArray(body?.entries) ? body.entries : [];
       if (rawEntries.length === 0) {
         return NextResponse.json(
