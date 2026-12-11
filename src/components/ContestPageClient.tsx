@@ -4,6 +4,7 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import ContestAnthemPlayer from '@/components/ContestAnthemPlayer';
+import { ContestFirst100Banner } from '@/components/ContestFirst100Widget';
 
 const JUNIOR_GRADES = ['Grade 6', 'Grade 7', 'Grade 8', 'Grade 9'] as const;
 const PRIMARY_GRADES = ['Grade 1', 'Grade 2', 'Grade 3', 'Grade 4', 'Grade 5', 'Grade 6'] as const;
@@ -319,6 +320,13 @@ export default function ContestPageClient({
           </button>
         </div>
       </div>
+
+      {/* ── FIRST 100 FOUNDING STUDENTS LIVE PROGRESS + VIRAL GROUP BLAST ── */}
+      {!isWeekly && (
+        <div className="mb-5">
+          <ContestFirst100Banner inviteUrl={uniqueInviteUrl} />
+        </div>
+      )}
 
       {/* ── TOP HERO ── */}
       <div

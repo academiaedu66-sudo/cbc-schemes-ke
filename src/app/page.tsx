@@ -58,6 +58,10 @@ import SiteFooter from '@/components/SiteFooter';
 import InterviewCoachButton from '@/components/InterviewCoachButton';
 import CvResumeGeneratorButton from '@/components/CvResumeGeneratorButton';
 import {
+  ContestFirst100Banner,
+  FloatingContestPill,
+} from '@/components/ContestFirst100Widget';
+import {
   AdSlot,
   PartnerBonusStrip,
   StickyEarnerBar,
@@ -748,19 +752,19 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* ONE Visible Top Hub Button for ALL National & Weekly Contests */}
+          {/* ONE Visible Top Hub Button for ALL National & Weekly Contests — First 100 Founding Students Drive */}
           <div className="mb-3 rounded-2xl border-2 border-amber-300 bg-gradient-to-r from-amber-500/25 via-yellow-400/20 to-emerald-500/25 p-3 sm:p-4 shadow-lg space-y-3">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
               <div className="space-y-1">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="inline-flex items-center gap-1 rounded-full bg-amber-300 text-slate-950 px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wider">
                     <Award className="w-3.5 h-3.5" />
-                    PRIMARY (1–6) • JUNIOR (6–9) • SENIOR (10–12) • WEEKLY FRIDAY NIGHT
+                    🔥 FIRST 100 FOUNDING STUDENTS • PRIMARY (1–6) • JUNIOR (6–9) • SENIOR (10–12)
                   </span>
                 </div>
                 <p className="text-xs sm:text-sm text-white font-semibold leading-snug">
                   <strong className="text-amber-300">National Contests (KSh 500):</strong> 1st Laptop + KSh 20,000 + Uniform • 2nd KSh 10,000 + Uniform • 3rd KSh 5,000 + Uniform •{' '}
-                  <strong className="text-purple-200">Weekly Friday Test (KSh 50):</strong> 1st KSh 1,500 Shopping Voucher &amp; Best Referrer KSh 1,000
+                  <strong className="text-emerald-200">First 100 Bonus: FREE Revision Prep + Certificate + Register 5, 6th FREE!</strong>
                 </p>
               </div>
               <button
@@ -776,6 +780,40 @@ export default function HomePage() {
                 <ChevronDown className={`w-4 h-4 transition-transform ${isContestHubOpen ? 'rotate-180' : ''}`} />
               </button>
             </div>
+
+            {/* Instant 1-Click Direct Entry Buttons (Always Visible for Maximum Conversions) */}
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <Link
+                href="/primary-contest"
+                onClick={() => trackInteraction('primary_contest_quick_btn')}
+                className="bg-sky-400 hover:bg-sky-300 text-slate-950 text-xs font-black px-3.5 py-2 rounded-xl shadow transition"
+              >
+                🎒 Register Primary (1–6) →
+              </Link>
+              <Link
+                href="/contest"
+                onClick={() => trackInteraction('junior_contest_quick_btn')}
+                className="bg-amber-300 hover:bg-amber-200 text-slate-950 text-xs font-black px-3.5 py-2 rounded-xl shadow transition"
+              >
+                📘 Register Junior (6–9) →
+              </Link>
+              <Link
+                href="/senior-contest"
+                onClick={() => trackInteraction('senior_contest_quick_btn')}
+                className="bg-rose-400 hover:bg-rose-300 text-slate-950 text-xs font-black px-3.5 py-2 rounded-xl shadow transition"
+              >
+                🎓 Register Senior (10–12) →
+              </Link>
+              <Link
+                href="/weekly-challenge"
+                onClick={() => trackInteraction('weekly_contest_quick_btn')}
+                className="bg-purple-300 hover:bg-purple-200 text-slate-950 text-xs font-black px-3.5 py-2 rounded-xl shadow transition"
+              >
+                🌙 Friday Test (KSh 50) →
+              </Link>
+            </div>
+
+            <ContestFirst100Banner compact />
 
             {isContestHubOpen && (
               <div className="pt-3 border-t border-white/20 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
@@ -2122,6 +2160,7 @@ export default function HomePage() {
         isOpen={isDonationModalOpen}
         onClose={() => setIsDonationModalOpen(false)}
       />
+      <FloatingContestPill />
     </div>
   );
 }
