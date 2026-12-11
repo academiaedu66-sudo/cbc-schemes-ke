@@ -738,8 +738,8 @@ export default function HomePage() {
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
               <div className="space-y-1">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-sky-300 text-slate-950 px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wider">
-                    🎙️ 2 FREE INTERVIEW TRIALS • THEN $20/MO (KSH 2,600 M-PESA STK PUSH)
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-300 text-slate-950 px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wider">
+                    🎉 24-HOUR FREE OFFER OPEN NOW • LIVE INTERVIEW HELPER + AI CV &amp; RESUME MAKER
                   </span>
                 </div>
                 <p className="text-xs sm:text-sm text-white font-semibold leading-snug">

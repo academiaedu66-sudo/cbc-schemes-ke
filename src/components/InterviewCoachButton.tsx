@@ -17,6 +17,7 @@ import {
   X,
   Zap,
 } from 'lucide-react';
+import { formatCvPromoRemaining, isCvFreePromoActive } from '@/lib/cv-promo';
 
 interface CoachAnswer {
   question: string;
@@ -110,6 +111,19 @@ export default function InterviewCoachButton({
   const [paying, setPaying] = useState(false);
   const [payStatus, setPayStatus] = useState('');
   const [checkoutRequestId, setCheckoutRequestId] = useState('');
+  const [nowMs, setNowMs] = useState<number>(0);
+
+  useEffect(() => {
+    const kick = setTimeout(() => setNowMs(Date.now()), 0);
+    const id = setInterval(() => setNowMs(Date.now()), 60_000);
+    return () => {
+      clearTimeout(kick);
+      clearInterval(id);
+    };
+  }, []);
+
+  const freePromo24h = nowMs > 0 && isCvFreePromoActive(nowMs);
+  const promoRemaining = freePromo24h ? formatCvPromoRemaining(nowMs) : '';
 
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const pauseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -197,10 +211,10 @@ export default function InterviewCoachButton({
   }, [paying, checkoutRequestId]);
 
   const trialsRemaining = Math.max(0, MAX_FREE_TRIALS - trialsUsed);
-  const canUseSession = isSubscribed || sessionCounted || trialsUsed < MAX_FREE_TRIALS;
+  const canUseSession = freePromo24h || isSubscribed || sessionCounted || trialsUsed < MAX_FREE_TRIALS;
 
   const consumeTrialIfNeeded = (): boolean => {
-    if (isSubscribed || sessionCounted) return true;
+    if (freePromo24h || isSubscribed || sessionCounted) return true;
     if (trialsUsed >= MAX_FREE_TRIALS) {
       setShowPaywall(true);
       return false;
@@ -454,7 +468,7 @@ export default function InterviewCoachButton({
         type="button"
         onClick={() => {
           setOpen(true);
-          if (!isSubscribed && !sessionCounted && trialsUsed >= MAX_FREE_TRIALS) {
+          if (!freePromo24h && !isSubscribed && !sessionCounted && trialsUsed >= MAX_FREE_TRIALS) {
             setShowPaywall(true);
           }
         }}
@@ -484,10 +498,12 @@ export default function InterviewCoachButton({
                     <h3 className="font-black text-sm sm:text-base tracking-tight text-white">
                       LIVE INTERVIEW HELPER
                     </h3>
-                    <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-amber-300 text-slate-950">
-                      {isSubscribed
-                        ? `PRO ACTIVE${subUntilLabel ? ` • ${subUntilLabel}` : ''}`
-                        : `${trialsRemaining}/${MAX_FREE_TRIALS} FREE TRIALS`}
+                    <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-amber-300 text-slate-950" suppressHydrationWarning>
+                      {freePromo24h
+                        ? `🎉 24H FREE OFFER • ${promoRemaining}`
+                        : isSubscribed
+                          ? `PRO ACTIVE${subUntilLabel ? ` • ${subUntilLabel}` : ''}`
+                          : `${trialsRemaining}/${MAX_FREE_TRIALS} FREE TRIALS`}
                     </span>
                     {listening && (
                       <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">
@@ -564,7 +580,7 @@ export default function InterviewCoachButton({
               )}
 
               {/* Paywall after 2 Free Interview Trials */}
-              {showPaywall && !isSubscribed ? (
+              {showPaywall && !isSubscribed && !freePromo24h ? (
                 <div className="rounded-2xl border border-amber-400/40 bg-slate-900 p-6 space-y-4 text-center">
                   <div className="w-12 h-12 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/40 mx-auto flex items-center justify-center">
                     <Lock className="w-6 h-6" />
@@ -885,10 +901,12 @@ export default function InterviewCoachButton({
 
                     {/* Bottom Action Strip */}
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10 text-xs">
-                      <span className="text-[11px] text-slate-400">
-                        {isSubscribed
-                          ? '✅ Pro Monthly Subscription Active'
-                          : `${trialsRemaining} free trial${trialsRemaining === 1 ? '' : 's'} left • $${MONTHLY_PRICE_USD}/mo after`}
+                      <span className="text-[11px] text-slate-400" suppressHydrationWarning>
+                        {freePromo24h
+                          ? `🎉 24-Hour FREE Offer Active (${promoRemaining}) — Unlimited Live Interviews!`
+                          : isSubscribed
+                            ? '✅ Pro Monthly Subscription Active'
+                            : `${trialsRemaining} free trial${trialsRemaining === 1 ? '' : 's'} left • $${MONTHLY_PRICE_USD}/mo after`}
                       </span>
                       <div className="flex flex-wrap items-center gap-2">
                         {!isSubscribed && (
