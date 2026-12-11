@@ -9,6 +9,7 @@ import {
 const BUCKET = 'cbc-materials';
 const REGISTRY_KEY = '_system/promoters-registry.json';
 export const PROMOTER_COMMISSION_RATE = 0.3; // 30% M-Pesa commission
+export const MAX_PROMOTERS = 100;
 const SITE_BASE = 'https://www.cbcmaterials.shop';
 
 export interface PromoterRecord {
@@ -113,6 +114,13 @@ export async function addOrGetPromoter(input: {
     return { ok: true, promoter: existing, isNew: false };
   }
 
+  if (store.promoters.length >= MAX_PROMOTERS) {
+    return {
+      ok: false,
+      error: `Maximum limit of ${MAX_PROMOTERS} promoters reached. Remove an inactive promoter in Admin to add more.`,
+    };
+  }
+
   const code = `P${normalized.slice(-9)}`;
   const referralLink = `${SITE_BASE}/?promo=${code}`;
   const promoter: PromoterRecord = {
@@ -133,6 +141,75 @@ export async function addOrGetPromoter(input: {
   store.promoters.unshift(promoter);
   await savePromotersStore(store);
   return { ok: true, promoter, isNew: true };
+}
+
+export async function addBulkPromoters(
+  entries: Array<{ name?: string; phone: string }>
+): Promise<{
+  ok: boolean;
+  added: PromoterRecord[];
+  existing: PromoterRecord[];
+  invalid: string[];
+  skippedOverLimit: number;
+  totalPromoters: number;
+  maxPromoters: number;
+}> {
+  const store = await loadPromotersStore();
+  const added: PromoterRecord[] = [];
+  const existing: PromoterRecord[] = [];
+  const invalid: string[] = [];
+  let skippedOverLimit = 0;
+
+  for (const raw of entries.slice(0, MAX_PROMOTERS)) {
+    const normalized = normalizeKenyanPhone(raw.phone || '');
+    if (!normalized) {
+      if (raw.phone && raw.phone.trim()) invalid.push(raw.phone.trim());
+      continue;
+    }
+    const found = store.promoters.find((p) => p.phone === normalized);
+    if (found) {
+      existing.push(found);
+      continue;
+    }
+    if (store.promoters.length >= MAX_PROMOTERS) {
+      skippedOverLimit += 1;
+      continue;
+    }
+    const localPhone = toLocalKenyanFormat(normalized) || normalized;
+    const cleanName =
+      String(raw.name || '').trim().slice(0, 60) || `Promoter ${localPhone.slice(-4)}`;
+    const code = `P${normalized.slice(-9)}`;
+    const promoter: PromoterRecord = {
+      id: crypto.randomUUID(),
+      code,
+      name: cleanName,
+      phone: normalized,
+      localPhone,
+      commissionRate: PROMOTER_COMMISSION_RATE,
+      referralLink: `${SITE_BASE}/?promo=${code}`,
+      createdAt: new Date().toISOString(),
+      totalReferrals: 0,
+      totalSalesKes: 0,
+      totalCommissionKes: 0,
+      paidCommissionKes: 0,
+    };
+    store.promoters.unshift(promoter);
+    added.push(promoter);
+  }
+
+  if (added.length > 0) {
+    await savePromotersStore(store);
+  }
+
+  return {
+    ok: true,
+    added,
+    existing,
+    invalid,
+    skippedOverLimit,
+    totalPromoters: store.promoters.length,
+    maxPromoters: MAX_PROMOTERS,
+  };
 }
 
 export async function recordPendingPromoterOrder(input: {

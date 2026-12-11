@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { verifyAdminPasswordString } from '@/lib/admin-auth';
 import { normalizeKenyanPhone } from '@/lib/mpesa';
 import {
+  MAX_PROMOTERS,
+  addBulkPromoters,
   addOrGetPromoter,
   deletePromoterById,
   loadPromotersStore,
@@ -34,6 +36,7 @@ export async function GET(req: Request) {
       sales: store.sales,
       summary: {
         promoterCount: store.promoters.length,
+        maxPromoters: MAX_PROMOTERS,
         confirmedReferralSales: confirmedSales.length,
         totalPendingCommissionKes,
         totalPaidCommissionKes,
@@ -94,6 +97,24 @@ export async function POST(req: Request) {
       if (!result.ok) {
         return NextResponse.json({ ok: false, error: result.error }, { status: 400 });
       }
+      return NextResponse.json({ ...result, maxPromoters: MAX_PROMOTERS });
+    }
+
+    if (action === 'add_bulk_promoters') {
+      const rawEntries = Array.isArray(body?.entries) ? body.entries : [];
+      if (rawEntries.length === 0) {
+        return NextResponse.json(
+          { ok: false, error: 'Paste at least one promoter phone number.' },
+          { status: 400 }
+        );
+      }
+      const entries = rawEntries
+        .slice(0, MAX_PROMOTERS)
+        .map((e: { name?: unknown; phone?: unknown }) => ({
+          name: String(e?.name || '').trim(),
+          phone: String(e?.phone || '').trim(),
+        }));
+      const result = await addBulkPromoters(entries);
       return NextResponse.json(result);
     }
 

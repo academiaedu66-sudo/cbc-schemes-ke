@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import {
   CheckCircle2,
   Copy,
+  Download,
   Handshake,
   Loader2,
   Lock,
@@ -51,12 +52,23 @@ export default function PromoterPartnerButton({ compact = false }: { compact?: b
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<'GENERATE' | 'ADMIN'>('GENERATE');
 
-  // Add Promoter / Auto-Generate Link State
+  // Add Promoter / Auto-Generate Link State (Single + Bulk up to 100)
+  const [addMode, setAddMode] = useState<'SINGLE' | 'BULK'>('SINGLE');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+  const [bulkText, setBulkText] = useState('');
   const [busyAdd, setBusyAdd] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [createdPromoter, setCreatedPromoter] = useState<PromoterRow | null>(null);
+  const [bulkResults, setBulkResults] = useState<{
+    promoters: PromoterRow[];
+    addedCount: number;
+    existingCount: number;
+    invalidCount: number;
+    skippedOverLimit: number;
+    totalPromoters: number;
+    maxPromoters: number;
+  } | null>(null);
   const [copiedCode, setCopiedCode] = useState('');
 
   // Admin Dashboard State
@@ -104,6 +116,82 @@ export default function PromoterPartnerButton({ compact = false }: { compact?: b
     } finally {
       setBusyAdd(false);
     }
+  };
+
+  const handleBulkAddPromoters = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg('');
+    const lines = bulkText
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+    if (lines.length === 0) {
+      setErrorMsg('Paste up to 100 promoter phone numbers (one per line, e.g. "0712345678" or "Mary Wanjiku, 0712345678").');
+      return;
+    }
+
+    const entries: Array<{ name: string; phone: string }> = [];
+    for (const line of lines.slice(0, 100)) {
+      const phoneMatch = line.match(/(?:\+?254|0)[17]\d[\d\s-]{6,10}/);
+      if (phoneMatch) {
+        const extractedPhone = phoneMatch[0].replace(/[\s-]+/g, '');
+        const extractedName = line
+          .replace(phoneMatch[0], '')
+          .replace(/^[,;\-:| \t]+|[,;\-:| \t]+$/g, '')
+          .trim();
+        entries.push({ name: extractedName, phone: extractedPhone });
+      } else {
+        entries.push({ name: '', phone: line });
+      }
+    }
+
+    setBusyAdd(true);
+    try {
+      const res = await fetch('/api/promoters', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'add_bulk_promoters',
+          entries,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.ok) {
+        setErrorMsg(data?.error || 'Could not bulk add promoters.');
+        return;
+      }
+      const allReturned: PromoterRow[] = [...(data.added || []), ...(data.existing || [])];
+      setBulkResults({
+        promoters: allReturned,
+        addedCount: (data.added || []).length,
+        existingCount: (data.existing || []).length,
+        invalidCount: (data.invalid || []).length,
+        skippedOverLimit: Number(data.skippedOverLimit || 0),
+        totalPromoters: Number(data.totalPromoters || allReturned.length),
+        maxPromoters: Number(data.maxPromoters || 100),
+      });
+      if (adminUnlocked && adminPwd) {
+        void loadAdminData(adminPwd);
+      }
+    } catch {
+      setErrorMsg('Network error bulk-adding promoters.');
+    } finally {
+      setBusyAdd(false);
+    }
+  };
+
+  const downloadBulkCsv = (rows: PromoterRow[]) => {
+    const header = 'Name,M-Pesa Phone,Code,Referral Link,Commission Rate\n';
+    const body = rows
+      .map((r) => `"${r.name.replace(/"/g, '""')}","${r.localPhone}","${r.code}","${r.referralLink}","30%"`)
+      .join('\n');
+    const blob = new Blob([header + body], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `CBCMaterials_Promoters_Links_${rows.length}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   const loadAdminData = async (pwd: string) => {
@@ -252,6 +340,38 @@ export default function PromoterPartnerButton({ compact = false }: { compact?: b
 
               {tab === 'GENERATE' && (
                 <div className="space-y-4">
+                  {/* Mode Switcher: Single vs Bulk (Up to 100 Promoters) */}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setAddMode('SINGLE')}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-black cursor-pointer ${
+                          addMode === 'SINGLE'
+                            ? 'bg-emerald-700 text-white'
+                            : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                        }`}
+                      >
+                        Add 1 Promoter
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setAddMode('BULK')}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-black cursor-pointer ${
+                          addMode === 'BULK'
+                            ? 'bg-emerald-700 text-white'
+                            : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                        }`}
+                      >
+                        ⚡ Bulk Add (Up to 100 Promoters)
+                      </button>
+                    </div>
+                    <span className="text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">
+                      Capacity: Up to 100 Promoters • 30% M-Pesa
+                    </span>
+                  </div>
+
+                  {addMode === 'SINGLE' ? (
                   <form onSubmit={handleAddPromoter} className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
                     <p className="text-xs font-black text-slate-800 uppercase tracking-wider">
                       Enter Promoter Details (Auto-Generates Unique 30% Commission Link)
@@ -282,6 +402,109 @@ export default function PromoterPartnerButton({ compact = false }: { compact?: b
                       <span>{busyAdd ? 'Generating Referral Link...' : 'Add Promoter Phone & Auto-Generate 30% Link'}</span>
                     </button>
                   </form>
+                  ) : (
+                  <form onSubmit={handleBulkAddPromoters} className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-xs font-black text-slate-800 uppercase tracking-wider">
+                        Bulk Paste Up to 100 Promoter Phone Numbers (1 Per Line)
+                      </p>
+                      <span className="text-[11px] font-bold text-slate-500">
+                        Lines pasted: {bulkText.split(/\r?\n/).filter((l) => l.trim()).length} / 100
+                      </span>
+                    </div>
+                    <textarea
+                      rows={6}
+                      value={bulkText}
+                      onChange={(e) => setBulkText(e.target.value)}
+                      placeholder={'Paste up to 100 promoters (one per line), e.g.:\nMary Wanjiku, 0712345678\nJohn Kamau, 0722111222\n0798765432\n0112334455'}
+                      className="w-full px-3.5 py-2.5 text-xs bg-white border border-slate-300 rounded-xl font-mono"
+                    />
+                    <button
+                      type="submit"
+                      disabled={busyAdd}
+                      className="w-full inline-flex items-center justify-center gap-2 bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-700 hover:to-teal-800 text-white font-black text-xs sm:text-sm py-3 px-4 rounded-xl shadow cursor-pointer disabled:opacity-60"
+                    >
+                      {busyAdd ? <Loader2 className="w-4 h-4 animate-spin" /> : <Users className="w-4 h-4" />}
+                      <span>{busyAdd ? 'Generating All 30% Links...' : 'Add All & Auto-Generate Up to 100 Referral Links'}</span>
+                    </button>
+                  </form>
+                  )}
+
+                  {addMode === 'BULK' && bulkResults && (
+                    <div className="rounded-2xl border-2 border-emerald-300 bg-emerald-50 p-4 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="text-xs text-emerald-950">
+                          <p className="font-black text-sm">
+                            ✅ {bulkResults.addedCount} New Added • {bulkResults.existingCount} Already Registered ({bulkResults.totalPromoters}/{bulkResults.maxPromoters} Promoters Used)
+                          </p>
+                          {(bulkResults.invalidCount > 0 || bulkResults.skippedOverLimit > 0) && (
+                            <p className="text-[11px] text-amber-800 mt-0.5">
+                              {bulkResults.invalidCount > 0 ? `${bulkResults.invalidCount} invalid phone(s) skipped. ` : ''}
+                              {bulkResults.skippedOverLimit > 0 ? `${bulkResults.skippedOverLimit} skipped (100-promoter cap reached).` : ''}
+                            </p>
+                          )}
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const allTxt = bulkResults.promoters
+                                .map((p) => `${p.name} (${p.localPhone}) -> ${p.referralLink}`)
+                                .join('\n');
+                              copyLink(allTxt, 'ALL_BULK');
+                            }}
+                            className="inline-flex items-center gap-1 bg-[#0b2c54] hover:bg-slate-900 text-white text-[11px] font-black px-3 py-1.5 rounded-lg cursor-pointer"
+                          >
+                            <Copy className="w-3.5 h-3.5" />
+                            <span>{copiedCode === 'ALL_BULK' ? 'Copied All!' : 'Copy All Links'}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => downloadBulkCsv(bulkResults.promoters)}
+                            className="inline-flex items-center gap-1 bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-black px-3 py-1.5 rounded-lg cursor-pointer"
+                          >
+                            <Download className="w-3.5 h-3.5" />
+                            <span>Download CSV</span>
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="max-h-64 overflow-y-auto space-y-1.5">
+                        {bulkResults.promoters.map((p) => (
+                          <div
+                            key={p.id}
+                            className="bg-white border border-emerald-200 rounded-xl px-3 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                          >
+                            <div>
+                              <span className="font-black text-slate-900">{p.name}</span>{' '}
+                              <span className="text-emerald-700 font-bold">({p.localPhone})</span>
+                              <div className="text-[11px] text-[#0b2c54] font-mono break-all">{p.referralLink}</div>
+                            </div>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => copyLink(p.referralLink, p.id)}
+                                className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-[11px] cursor-pointer"
+                              >
+                                {copiedCode === p.id ? 'Copied!' : 'Copy'}
+                              </button>
+                              <a
+                                href={`https://wa.me/${p.phone}?text=${encodeURIComponent(
+                                  `🎉 Welcome ${p.name} as an official CBCMATERIALS.SHOP Promoter!\n\nShare your unique website referral link below and earn 30% direct M-Pesa commission on EVERY sale:\n\n${p.referralLink}\n\nYour M-Pesa Payout Number: ${p.localPhone}`
+                                )}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-[11px] px-2.5 py-1 rounded-lg"
+                              >
+                                <MessageCircle className="w-3 h-3" />
+                                <span>WhatsApp</span>
+                              </a>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
                   {createdPromoter && (
                     <div className="rounded-2xl border-2 border-emerald-300 bg-emerald-50 p-4 space-y-3">
