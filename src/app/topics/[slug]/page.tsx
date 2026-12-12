@@ -175,6 +175,26 @@ export default async function TopicPillarSeoPage({ params }: Props) {
         },
       })),
     },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'Course',
+      name: pillar.h1Title,
+      description: pillar.metaDescription,
+      educationalLevel: 'Pre-Primary, Primary, Junior School & Senior School (PP1-Grade 12)',
+      inLanguage: ['en-KE', 'sw-KE'],
+      provider: {
+        '@type': 'EducationalOrganization',
+        name: 'CBCMATERIALS.SHOP',
+        sameAs: SITE_URL,
+      },
+      offers: {
+        '@type': 'Offer',
+        price: '50',
+        priceCurrency: 'KES',
+        availability: 'https://schema.org/InStock',
+        url: canonicalUrl,
+      },
+    },
   ];
 
   return (
@@ -252,7 +272,28 @@ export default async function TopicPillarSeoPage({ params }: Props) {
               >
                 <span>✨ FREE 24H AI CV Maker &amp; Interview Helper →</span>
               </Link>
+              <Link
+                href="/flashcards"
+                className="inline-flex items-center gap-1.5 bg-purple-500/20 hover:bg-purple-500/30 border border-purple-300/40 text-purple-100 font-black text-xs px-3.5 py-2.5 rounded-xl transition"
+              >
+                <span>🧠 Free CBC Flashcards &amp; Practice Q&amp;A →</span>
+              </Link>
             </div>
+
+            {/* Wikipedia-Style Table of Contents (Enables Google Jump-To Sitelinks) */}
+            <nav
+              aria-label="Page contents"
+              className="pt-2 flex flex-wrap items-center gap-2 text-[11px] text-emerald-200/90"
+            >
+              <span className="font-black uppercase tracking-wider text-amber-300">On This Page:</span>
+              <a href="#kicd-structure" className="underline hover:text-white">KICD Structure</a>
+              <span>•</span>
+              <a href="#grades" className="underline hover:text-white">Grades PP1–12</a>
+              <span>•</span>
+              <a href="#faqs" className="underline hover:text-white">FAQs</a>
+              <span>•</span>
+              <a href="#related-topics" className="underline hover:text-white">Related CBC Topics</a>
+            </nav>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">
               {pillar.highlights.map((h, idx) => (
@@ -349,7 +390,7 @@ export default async function TopicPillarSeoPage({ params }: Props) {
           )}
 
           {/* Structured KICD & TSC Alignment Overview (Boosts Search Engine Depth & Indexing) */}
-          <section className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+          <section id="kicd-structure" className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
             <h2 className="text-base sm:text-lg font-black text-slate-900">
               2026 KICD Rationalized &amp; TSC Compliance Structure — {pillar.navLabel}
             </h2>
@@ -402,7 +443,7 @@ export default async function TopicPillarSeoPage({ params }: Props) {
           </section>
 
           {/* Direct Grade Hubs (PP1 – Grade 12) */}
-          <section className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+          <section id="grades" className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
             <div className="flex items-center gap-2 text-emerald-800">
               <Layers className="w-5 h-5" />
               <h2 className="text-base sm:text-lg font-black text-slate-900">
@@ -423,7 +464,7 @@ export default async function TopicPillarSeoPage({ params }: Props) {
           </section>
 
           {/* Topic FAQs */}
-          <section className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+          <section id="faqs" className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
             <div className="flex items-center gap-2 text-indigo-800">
               <HelpCircle className="w-5 h-5" />
               <h2 className="text-base sm:text-lg font-black text-slate-900">
@@ -443,6 +484,42 @@ export default async function TopicPillarSeoPage({ params }: Props) {
                     {faq.a}
                   </p>
                 </div>
+              ))}
+            </div>
+          </section>
+
+          {/* Wikipedia-Style Internal Knowledge Graph (Boosts Crawling & PageRank Flow Across All Pillars) */}
+          <section id="related-topics" className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+            <h2 className="text-base sm:text-lg font-black text-slate-900">
+              Explore Related CBC Curriculum Pillars &amp; Free Study Tools
+            </h2>
+            <div className="flex flex-wrap gap-2">
+              <Link
+                href="/flashcards"
+                className="text-xs font-black text-purple-900 bg-purple-50 hover:bg-purple-100 border border-purple-200 px-3 py-1.5 rounded-lg transition"
+              >
+                🧠 Free CBC Flashcards &amp; Majibu ya KJSEA Practice
+              </Link>
+              <Link
+                href="/contest"
+                className="text-xs font-black text-amber-950 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-3 py-1.5 rounded-lg transition"
+              >
+                🏆 Kenya National CBC Contest
+              </Link>
+              <Link
+                href="/tutors-kenya"
+                className="text-xs font-black text-emerald-950 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-3 py-1.5 rounded-lg transition"
+              >
+                👩‍🏫 Verified CBC Holiday Tutors (All 47 Counties)
+              </Link>
+              {SEO_TOPIC_PILLARS.filter((tp) => tp.slug !== pillar.slug).map((tp) => (
+                <Link
+                  key={tp.slug}
+                  href={`/topics/${tp.slug}`}
+                  className="text-xs font-bold text-slate-700 hover:text-emerald-900 bg-slate-50 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 px-3 py-1.5 rounded-lg transition"
+                >
+                  {tp.navLabel}
+                </Link>
               ))}
             </div>
           </section>
