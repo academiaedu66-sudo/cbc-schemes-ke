@@ -80,6 +80,30 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.98,
     },
     {
+      url: `${SITE_URL}/ai-career-tools/usa-resume-builder`,
+      lastModified: nowIso,
+      changeFrequency: 'daily',
+      priority: 0.98,
+    },
+    {
+      url: `${SITE_URL}/ai-career-tools/uk-cv-builder`,
+      lastModified: nowIso,
+      changeFrequency: 'daily',
+      priority: 0.98,
+    },
+    {
+      url: `${SITE_URL}/ai-career-tools/canada-resume-builder`,
+      lastModified: nowIso,
+      changeFrequency: 'daily',
+      priority: 0.98,
+    },
+    {
+      url: `${SITE_URL}/ai-career-tools/interview-questions`,
+      lastModified: nowIso,
+      changeFrequency: 'daily',
+      priority: 0.98,
+    },
+    {
       url: `${SITE_URL}/advertise`,
       lastModified: nowIso,
       changeFrequency: 'weekly',

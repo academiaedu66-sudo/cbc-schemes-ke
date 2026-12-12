@@ -109,6 +109,34 @@ export default function GlobalAiCareerToolsPage() {
               <CvResumeGeneratorButton />
               <InterviewCoachButton hero />
             </div>
+
+            {/* Direct Tier-1 Regional Hubs (USA, UK, Canada & Top 20 Interview Q&A) */}
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-3 text-xs">
+              <Link
+                href="/ai-career-tools/usa-resume-builder"
+                className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 font-black transition"
+              >
+                🇺🇸 USA Resume Builder →
+              </Link>
+              <Link
+                href="/ai-career-tools/uk-cv-builder"
+                className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 font-black transition"
+              >
+                🇬🇧 UK CV Builder →
+              </Link>
+              <Link
+                href="/ai-career-tools/canada-resume-builder"
+                className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 font-black transition"
+              >
+                🇨🇦 Canada Resume Builder →
+              </Link>
+              <Link
+                href="/ai-career-tools/interview-questions"
+                className="px-3.5 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-200 font-black transition"
+              >
+                🎙️ Top 20 US/UK/CA Interview Q&amp;A →
+              </Link>
+            </div>
           </section>
 
           {/* Feature Highlights */}
