@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowLeft, BookOpen, GraduationCap, Layers } from 'lucide-react';
 import FlashcardsStudyClient, { type StudyFlashcard } from '@/components/FlashcardsStudyClient';
+import AffiliatePartnersStrip from '@/components/AffiliatePartnersStrip';
 import SiteFooter from '@/components/SiteFooter';
 import { getAllGradeSeoInfos, SITE_URL } from '@/lib/seo-catalog';
 
@@ -214,6 +215,8 @@ export default function FlashcardsPage() {
           </section>
 
           <FlashcardsStudyClient cards={CBC_FLASHCARDS} />
+
+          <AffiliatePartnersStrip />
 
           {/* Khan Academy-Style Curriculum Progression Map */}
           <section className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">

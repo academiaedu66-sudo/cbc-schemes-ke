@@ -52,7 +52,7 @@ export default function SiteFooter() {
             <a
               href={
                 config.facebookPublic?.profileUrl ||
-                'https://www.facebook.com/profile.php?id=61591027359399'
+                'https://www.facebook.com/profile.php?id=61597243511757'
               }
               target="_blank"
               rel="noreferrer"
@@ -62,8 +62,27 @@ export default function SiteFooter() {
               <span className="w-4 h-4 rounded-full bg-white text-[#1877F2] font-black text-[11px] inline-flex items-center justify-center leading-none">
                 f
               </span>
-              Official Facebook Profile
+              Official Facebook Page
             </a>
+            <Link
+              href="/advertise"
+              className="inline-flex items-center gap-1.5 bg-amber-400 hover:bg-amber-300 text-slate-950 px-3 py-1.5 rounded-lg font-black transition"
+            >
+              <Megaphone className="w-3.5 h-3.5" />
+              Advertise With Us
+            </Link>
+            <Link
+              href="/ai-career-tools"
+              className="inline-flex items-center gap-1.5 bg-sky-700 hover:bg-sky-600 text-white px-3 py-1.5 rounded-lg font-bold transition"
+            >
+              Global AI Career Tools
+            </Link>
+            <Link
+              href="/flashcards"
+              className="inline-flex items-center gap-1.5 bg-purple-700 hover:bg-purple-600 text-white px-3 py-1.5 rounded-lg font-bold transition"
+            >
+              Free CBC Flashcards
+            </Link>
             <a
               href={
                 config.facebookPublic?.reelsUrl ||
