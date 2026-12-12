@@ -41,6 +41,7 @@ import AdminMonetizationPanel from '@/components/AdminMonetizationPanel';
 import WhatsAppAutoReplyPanel from '@/components/WhatsAppAutoReplyPanel';
 import WhatsAppStatusAutoPanel from '@/components/WhatsAppStatusAutoPanel';
 import OmnichannelSocialSeoPanel from '@/components/OmnichannelSocialSeoPanel';
+import AdminSocialCampaignHub from '@/components/AdminSocialCampaignHub';
 import CustomerSensorAdminBanner from '@/components/CustomerSensorAdminBanner';
 import AdminCustomersVaultPanel from '@/components/AdminCustomersVaultPanel';
 import AdminBulkContactsPanel from '@/components/AdminBulkContactsPanel';
@@ -897,6 +898,7 @@ export default function AdminDashboardPage() {
 
         {/* OMNICHANNEL SOCIAL VIDEO & GOOGLE PAGE-1 RANKER (TIKTOK, YOUTUBE SHORTS, FACEBOOK & X) */}
         <OmnichannelSocialSeoPanel password={password} />
+        <AdminSocialCampaignHub password={password} />
 
         {/* SITE MONETIZATION, AD NETWORKS & CLICK / VIEW EARNINGS STUDIO */}
         <AdminMonetizationPanel password={password} />
