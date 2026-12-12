@@ -601,6 +601,9 @@ export default function AdminDashboardPage() {
       </header>
 
       <main className="max-w-6xl mx-auto px-4 py-8 space-y-8">
+        {/* FACEBOOK & SOCIAL GROUPS CAMPAIGN HUB (TOP OF ADMIN FOR INSTANT ACCESS) */}
+        <AdminSocialCampaignHub password={password} />
+
         {/* LIVE DAILY VISITORS GRAPH, MONETIZATION & GOOGLE ADSENSE MONITOR */}
         <AdminLiveTrafficMonetizationPanel password={password} />
 
@@ -898,7 +901,6 @@ export default function AdminDashboardPage() {
 
         {/* OMNICHANNEL SOCIAL VIDEO & GOOGLE PAGE-1 RANKER (TIKTOK, YOUTUBE SHORTS, FACEBOOK & X) */}
         <OmnichannelSocialSeoPanel password={password} />
-        <AdminSocialCampaignHub password={password} />
 
         {/* SITE MONETIZATION, AD NETWORKS & CLICK / VIEW EARNINGS STUDIO */}
         <AdminMonetizationPanel password={password} />
