@@ -107,14 +107,16 @@ export const SEO_TOPIC_PILLARS: SeoTopicPillar[] = [
     h1Title:
       '2026 CBC Schemes of Work Kenya (PP1–Grade 12) — KICD Rationalized Term 1, Term 2 & Term 3 (Editable Word & PDF)',
     metaTitle:
-      '2026 CBC Schemes of Work Kenya (PP1–Grade 12) | Editable Word DOCX & PDF (KSh 50)',
+      '2026 CBC Schemes of Work Term 1, 2 & 3 PDF Download (PP1–Grade 12 | KSh 50)',
     metaDescription:
-      'Download 2026 KICD Rationalized CBC Schemes of Work for PP1, PP2, Grades 1–6 Primary, Grades 7–9 Junior School (JSS) & Grades 10–12 Senior School across Term 1, Term 2 & Term 3 in Editable Word (.DOCX) and PDF for only KSh 50.',
+      'Download 2026 KICD Rationalized CBC Schemes of Work Term 1, Term 2 & Term 3 PDF & Editable Word (.DOCX) for PP1, PP2, Primary (Grades 1–6), JSS (Grades 7–9) & Senior School (Grades 10–12) for KSh 50.',
     badgeText: '10-COLUMN KICD RATIONALIZED SCHEMES • KES 50',
     ctaHref: '/?area=schemes',
     ctaLabel: 'Download 2026 Schemes of Work (KSh 50) →',
     dbCategoryFilter: 'Schemes of Work',
     keywords: [
+      'cbc schemes of work',
+      'schemes of work 2026 term 1 pdf download',
       'Schemes of Work',
       '2026 CBC Schemes of Work',
       'KICD Rationalized Schemes of Work 2026',
@@ -189,16 +191,19 @@ export const SEO_TOPIC_PILLARS: SeoTopicPillar[] = [
     slug: 'knec-examinations',
     navLabel: 'KNEC & CBC Examinations',
     h1Title:
-      'KNEC Examinations, National KJSEA Tests, KPSEA, KEYA & Term Exams with Official Marking Schemes',
+      'Majibu ya KJSEA, KEYA Exams, KPSEA & KNEC Marking Schemes (2026 PDF & Word)',
     metaTitle:
-      'KNEC Examinations, KJSEA, KPSEA & CBC Exams + Marking Schemes (2026)',
+      'Majibu ya KJSEA, KEYA Exams & KNEC Marking Schemes (2026 PDF & Word)',
     metaDescription:
-      'Download authentic KNEC-format Examinations, KENYA NATIONAL KJSEA TEST (Question Paper KSh 50 • Official Marking Scheme KSh 50), KPSEA Grade 6 Trials, KEYA Grade 3 SBA, and Term 1, 2 & 3 Opener/Mid/End-Term Exams.',
+      'Pakua Majibu ya KJSEA (Official KNEC Marking Schemes), KEYA Grade 3 Exams, KPSEA Trials & KENYA NATIONAL KJSEA TEST (Question Paper KSh 50 • Official Marking Scheme KSh 50) in PDF & Editable Word.',
     badgeText: 'KNEC COVER FORMAT • EXAM KSH 50 | MARKING SCHEME KSH 50',
     ctaHref: '/?area=kjsea',
     ctaLabel: 'Open National KJSEA & KNEC-Style Examinations →',
     dbCategoryFilter: 'NATIONAL KJSEA EXAMINATION (ALL GRADES)',
     keywords: [
+      'majibu ya kjsea',
+      'keya exams',
+      'knec marking schemes',
       'KNEC',
       'KNEC Examinations',
       'Examinations Kenya',
@@ -221,6 +226,10 @@ export const SEO_TOPIC_PILLARS: SeoTopicPillar[] = [
     ],
     faqs: [
       {
+        q: 'Je, Majibu ya KJSEA (Official Marking Schemes) yanapatikana kwa PDF na Word?',
+        a: 'Ndiyo! Kila mtihani wa KJSEA una Mwongozo Rasmi wa Kusahihisha (Majibu ya KJSEA / Official Marking Scheme) unaopatikana papo hapo kwa PDF na Editable Word kwa KSh 50 kupitia M-Pesa.',
+      },
+      {
         q: 'Are the Question Paper and Official Marking Scheme sold separately at KSh 50 each?',
         a: 'Yes! Each KENYA NATIONAL KJSEA TEST Question Paper is KSh 50 (containing the KNEC-style cover page and Questions 1–20 with zero answers attached), and its matching Official Confidential Marking Scheme (100 Marks) is KSh 50.',
       },
@@ -232,14 +241,16 @@ export const SEO_TOPIC_PILLARS: SeoTopicPillar[] = [
     h1Title:
       'National KJSEA Examination (All Grades) & Grade 9 KJSEA Trial Papers + Marking Schemes',
     metaTitle:
-      'KJSEA Exams 2026 | National KJSEA Examination (All Grades) & Marking Schemes',
+      'KJSEA Exams & Majibu ya KJSEA (2026) | Grade 9 Papers & Marking Schemes',
     metaDescription:
-      'Get 2026 KJSEA Examinations, Grade 9 Kenya Junior School Education Assessment trial papers, and KENYA NATIONAL KJSEA TEST booklets across all grades (20 Questions • 2 Hours • KSh 50) with separate Marking Schemes (KSh 50).',
+      'Download 2026 KJSEA Exams & Majibu ya KJSEA (Official Marking Schemes), Grade 9 trial papers, and KENYA NATIONAL KJSEA TEST booklets (20 Questions • 2 Hours • KSh 50) in PDF & Word.',
     badgeText: '20 ZERO-REPEAT QUESTIONS • TIME: 2 HOURS • ALL STRANDS',
     ctaHref: '/?area=kjsea',
     ctaLabel: 'Launch National KJSEA Examination Hub →',
     dbCategoryFilter: 'NATIONAL KJSEA EXAMINATION (ALL GRADES)',
     keywords: [
+      'majibu ya kjsea',
+      'majibu ya kjsea pdf',
       'KJSEA',
       'KJSEA 2026',
       'KJSEA Past Papers and Marking Schemes',
@@ -270,15 +281,17 @@ export const SEO_TOPIC_PILLARS: SeoTopicPillar[] = [
     h1Title:
       'KPSEA Examinations 2026 — Grade 6 Kenya Primary School Education Assessment Trials & Marking Schemes',
     metaTitle:
-      'KPSEA Exams & Past Papers 2026 | Grade 6 Trial Papers + Marking Schemes',
+      'KPSEA Exams (KIPSEA) 2026 PDF + Marking Schemes | Grade 6 Past Papers',
     metaDescription:
-      'Download 2026 Grade 6 KPSEA Trial Examinations, Revision Papers, Point-Form Short Notes & Complete Marking Schemes for Mathematics, English, Kiswahili, Science & Technology, Agriculture, Social Studies, Creative Arts & CRE/IRE.',
+      'Download 2026 Grade 6 KPSEA Exams (KIPSEA Exam) Past Papers, Trial Papers & Complete Marking Schemes PDF/Word for Mathematics, English, Kiswahili, Science & Technology, Agriculture, Social Studies & CRE/IRE.',
     badgeText: 'GRADE 6 KPSEA NATIONAL REVISION • WORD + PDF',
     ctaHref: '/grades/grade-6',
     ctaLabel: 'Open Complete Grade 6 KPSEA Catalog →',
     dbCategoryFilter: 'Revision Papers & Exams',
     dbSearchKeyword: 'Grade 6',
     keywords: [
+      'kpsea exams',
+      'kipsea exam',
       'KPSEA',
       'KPSEA 2026',
       'KPSEA Past Papers PDF with Answers',
@@ -345,7 +358,7 @@ export const SEO_TOPIC_PILLARS: SeoTopicPillar[] = [
     h1Title:
       'CBC Tuition & Private Tutors in Kenya — Book Verified Home or Online Holiday & Weekend Teachers (All 47 Counties)',
     metaTitle:
-      'CBC Tuition & Tutors Kenya | Verified Home & Online Teachers (All 47 Counties)',
+      'CBC Holiday Tutors & Home Tuition Kenya (PP1–Grade 12) | Book Verified Teachers',
     metaDescription:
       'Looking for a qualified CBC Tutor or Holiday Tuition Teacher in Nairobi, Mombasa, Kisumu, Nakuru, Eldoret, Kiambu or anywhere across all 47 Kenyan Counties? Book verified home/online tutors (PP1–Grade 12) or register as a CBC Teacher!',
     badgeText: 'HOME & ONLINE CBC TUTORS • ALL 47 KENYAN COUNTIES',
@@ -494,13 +507,14 @@ export const SEO_TOPIC_PILLARS: SeoTopicPillar[] = [
     h1Title:
       'Senior School Kenya (Grades 10, 11 & 12) — STEM, Social Sciences & Arts/Sports CBE Schemes, Notes & Exams',
     metaTitle:
-      'Grade 10, 11 & 12 Senior School Schemes, Notes & Exams (All 37 Subjects)',
+      'Grade 10 to 12 Senior School Notes, Schemes & Exams Kenya (2026 PDF)',
     metaDescription:
-      'Complete Kenya Senior School (Grades 10, 11 & 12) Competency-Based Education (CBE) Schemes of Work, Lesson Plans, Teachers Notes, Revision Books & National Assessments across all 37 STEM, Social Sciences & Arts/Sports subjects.',
+      'Complete Kenya Grade 10 to 12 Senior School Competency-Based Education (CBE) Schemes of Work, Lesson Plans, Teachers Notes, Revision Books & National Assessments across all 37 STEM, Social Sciences & Arts/Sports subjects.',
     badgeText: 'ALL 37 SENIOR SCHOOL PATHWAY SUBJECTS • GRADES 10–12',
     ctaHref: '/grades/grade-10',
     ctaLabel: 'Explore Grade 10, 11 & 12 Senior School Materials →',
     keywords: [
+      'grade 10 to 12',
       'Grade 10 Schemes of Work 2026',
       'Grade 10 Notes PDF Kenya',
       'Senior School Pathways Kenya STEM Social Sciences Arts Sports',

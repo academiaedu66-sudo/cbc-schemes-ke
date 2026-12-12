@@ -222,6 +222,38 @@ export default async function TopicPillarSeoPage({ params }: Props) {
               ))}
             </div>
 
+            {/* Viral WhatsApp Group Share + High-Converting Cross-Sell Strip */}
+            <div className="pt-2 flex flex-wrap items-center gap-2.5">
+              <Link
+                href={pillar.ctaHref}
+                className="inline-flex items-center gap-1.5 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow transition"
+              >
+                <span>{pillar.ctaLabel}</span>
+              </Link>
+              <a
+                href={`https://wa.me/?text=${encodeURIComponent(
+                  `📚 ${pillar.h1Title} — Instant PDF & Word downloads on CBCMATERIALS.SHOP:\n${canonicalUrl}\n\n🏆 Plus Win a Brand New Laptop + KSh 20,000 in the National CBC Contest!`
+                )}`}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow transition"
+              >
+                <span>📲 Share to Teachers / Parents WhatsApp Group</span>
+              </a>
+              <Link
+                href="/contest"
+                className="inline-flex items-center gap-1.5 bg-white/10 hover:bg-white/20 border border-white/25 text-white font-black text-xs px-3.5 py-2.5 rounded-xl transition"
+              >
+                <span>🏆 National Contest (Win Laptop + KSh 20,000) →</span>
+              </Link>
+              <Link
+                href="/cv-generator-kenya"
+                className="inline-flex items-center gap-1.5 bg-sky-500/20 hover:bg-sky-500/30 border border-sky-300/40 text-sky-200 font-black text-xs px-3.5 py-2.5 rounded-xl transition"
+              >
+                <span>✨ FREE 24H AI CV Maker &amp; Interview Helper →</span>
+              </Link>
+            </div>
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">
               {pillar.highlights.map((h, idx) => (
                 <div
