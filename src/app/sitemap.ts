@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next';
+import { cacheLife } from 'next/cache';
 import {
   getAllGradeSeoInfos,
   getCachedAllSitemapResources,
@@ -7,10 +8,14 @@ import {
 import { SEO_TOPIC_PILLARS } from '@/lib/seo-topics';
 import { WEBSITE_BUTTONS_FOR_DAILY_STATUS } from '@/lib/whatsapp-status-autoposter';
 
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const nowIso = new Date().toISOString();
+async function buildCachedSitemap(): Promise<MetadataRoute.Sitemap> {
+  'use cache';
+  cacheLife('hours');
+
+  const todayIso = `${new Date().toISOString().slice(0, 10)}T00:00:00.000Z`;
   const gradeHubs = getAllGradeSeoInfos();
   const materials = await getCachedAllSitemapResources();
+  const nowIso = todayIso;
 
   const staticEntries: MetadataRoute.Sitemap = [
     {
@@ -152,12 +157,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.95,
     })),
     {
-      url: `${SITE_URL}/advertise`,
-      lastModified: nowIso,
-      changeFrequency: 'weekly',
-      priority: 0.75,
-    },
-    {
       url: `${SITE_URL}/privacy-policy`,
       lastModified: '2026-01-15T00:00:00.000Z',
       changeFrequency: 'monthly',
@@ -179,4 +178,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }));
 
   return [...staticEntries, ...materialEntries];
+}
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  return buildCachedSitemap();
 }
